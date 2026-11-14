@@ -1,24 +1,56 @@
+
 import axios from "axios";
-import { Platform } from "react-native";
 import { getAuthToken } from "../services/tokenStorage";
 
-// Para celular físico, configure EXPO_PUBLIC_API_URL com o IP do computador na rede.
-// 10.0.2.2 funciona somente no emulador Android padrão.
-const developmentUrl = Platform.OS === "android"
-  ? "http://10.0.2.2:8080"
-  : "http://localhost:8080";
+const API_URL =
+    "";
 
 export const api = axios.create({
-  baseURL: (process.env.EXPO_PUBLIC_API_URL?.trim() || developmentUrl).replace(/\/$/, ""),
-  timeout: 10000,
-  headers: { "Content-Type": "application/json" },
+  baseURL: API_URL,
+  timeout: 30000,
+  headers: {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+  },
 });
 
+// Adiciona o token JWT nas requisições protegidas
 api.interceptors.request.use(async (config) => {
-  // Endpoints públicos não devem herdar um JWT antigo/inválido.
   const path = String(config.url ?? "");
-  if (path === "/login" || path === "/usuario" || path.startsWith("/api/auth/")) return config;
+
+  // Endpoints públicos não precisam de token
+  if (
+      path === "/login" ||
+      path === "/usuario" ||
+      path.startsWith("/api/auth/")
+  ) {
+    return config;
+  }
+
   const token = await getAuthToken();
-  if (token) config.headers.set("Authorization", `Bearer ${token}`);
+
+  if (token) {
+    config.headers.set(
+        "Authorization",
+        `Bearer ${token}`
+    );
+  }
+
   return config;
 });
+
+// Identifica possíveis erros na comunicação
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+      console.error("Erro na API:", {
+        url: error.config?.url,
+        baseURL: error.config?.baseURL,
+        status: error.response?.status,
+        message: error.message,
+        code: error.code,
+      });
+
+      return Promise.reject(error);
+    }
+);
