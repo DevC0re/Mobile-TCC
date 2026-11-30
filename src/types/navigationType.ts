@@ -1,0 +1,21 @@
+export type NavigationType = {
+	Login: undefined;
+	Register: undefined;
+	RecoveryPassword: undefined;
+	VerifyAccount: { email: string };
+	NewPassword: { email: string };
+	HomePage: undefined;
+	SearchPage: undefined;
+	UserPage: undefined;
+	EditPage: undefined;
+	AddressPage: undefined;
+	AddressPageAdd: { addressId?: string } | undefined;
+  HospitalProfile: { hospitalId: string };
+  ReviewDetails: { reviewId: string };
+  HospitalReviews: { hospitalId: string };
+  HospitalRating: { hospitalId: string };
+  ReviewReport: { hospitalId: string; scores: import("../features/medupDemo/data").RatingScores; overall: number };
+  InsurancePlans: undefined;
+  InsuranceHospitals: { insuranceId: string };
+  FavoritesPage: undefined;
+};

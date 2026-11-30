@@ -1,0 +1,16 @@
+import { useState } from "react";
+import { Alert, Platform } from "react-native";
+import { GoogleSignin, isSuccessResponse } from "@react-native-google-signin/google-signin";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { NavigationType } from "../../../types/navigationType";
+import { useAuth } from "../../../features/auth/AuthContext";
+import { getApiErrorMessage } from "../../../services/apiError";
+import { useBreakpoint } from "../../../hooks/useBreakpoint";
+import { GoogleLogo } from "../../logoGoogle";
+import { ButtonStyle, TextButton } from "./style";
+export const SsoButton = () => {
+ const {isSmall}=useBreakpoint(); const {signInGoogle}=useAuth(); const navigation=useNavigation<NativeStackNavigationProp<NavigationType>>(); const [busy,setBusy]=useState(false);
+ const signIn=async()=>{if(busy)return;const webClientId=process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;if(!webClientId||Platform.OS==="web"){Alert.alert("Google indisponível","Configure o cliente OAuth e utilize uma build nativa.");return;}setBusy(true);try{GoogleSignin.configure({webClientId});if(Platform.OS==="android")await GoogleSignin.hasPlayServices();const result=await GoogleSignin.signIn();if(!isSuccessResponse(result))return;const token=result.data.idToken;if(!token)throw new Error("Token Google não recebido.");await signInGoogle(token);navigation.reset({index:0,routes:[{name:"HomePage"}]});}catch(e){Alert.alert("Erro no login Google",getApiErrorMessage(e));}finally{setBusy(false);}};
+ return <ButtonStyle onPress={signIn} disabled={busy}><GoogleLogo/><TextButton isSmall={isSmall}>{busy?"Conectando...":"Faça login com o Google"}</TextButton></ButtonStyle>;
+};
