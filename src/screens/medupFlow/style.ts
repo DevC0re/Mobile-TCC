@@ -41,7 +41,7 @@ export const CommentInput = styled.TextInput`
   min-height: 150px;
   border-radius: 12px;
   padding: 12px;
-  color: ${theme.colors.navy};
+  color: ${theme.colors.black};
   font-size: 14px;
   line-height: 21px;
   font-family: ${theme.fonts.regular};
@@ -93,7 +93,7 @@ export const SearchBox = styled.TextInput`
   border-radius: 12px;
   padding: 8px 14px;
   font-size: 14px;
-  color: ${theme.colors.navy};
+  color: ${theme.colors.black};
   font-family: ${theme.fonts.regular};
 `;
 export const InsuranceBrand = styled.View`

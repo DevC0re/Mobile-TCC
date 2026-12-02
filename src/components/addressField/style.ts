@@ -25,7 +25,7 @@ export const FieldInput = styled.TextInput`
   border-color: #d8e3ed;
 
   background-color: ${theme.colors.white};
-  color: ${theme.colors.navy};
+  color: ${theme.colors.black};
 
   font-family: ${theme.fonts.regular};
   font-size: 13px;

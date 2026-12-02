@@ -14,6 +14,7 @@ export const InputContainer = styled(View)`
 `;
 
 export const StyledInput = styled(TextInput)`
+    color: ${theme.colors.black};
     font-family: ${theme.fonts.medium};
     font-size: 16px;
     flex: 1;

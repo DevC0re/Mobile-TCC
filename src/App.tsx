@@ -25,5 +25,13 @@ export default function App() {
 		return null;
 	}
 
-	return <AuthProvider><HospitalsProvider><DemoProvider><Routes /></DemoProvider></HospitalsProvider></AuthProvider>;
+	return (
+		<AuthProvider>
+			<DemoProvider>
+				<HospitalsProvider>
+					<Routes />
+				</HospitalsProvider>
+			</DemoProvider>
+		</AuthProvider>
+	);
 }

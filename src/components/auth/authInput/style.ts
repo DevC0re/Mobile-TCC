@@ -28,4 +28,5 @@ export const LabelInput = styled(Text)<ResponsiveProps>`
 `;
 export const InputField = styled(TextInput)<ResponsiveProps>`
 	flex: 1;
+	color: ${theme.colors.black};
 `;

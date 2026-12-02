@@ -16,7 +16,7 @@ export const Main = styled(SafeAreaView)`
 export const Conteiner = styled(View)<ResponsiveProps>`
     padding: ${(props) => (props.isTablet ? "50px 60px" : "30px 25px")};
     align-items: center;
-    height: 100%;
+    flex-grow: 1;
     justify-content: space-between;
     gap: ${(props) => (props.isSmall ? "20px" : "35px")};
 `;

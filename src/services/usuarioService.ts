@@ -26,6 +26,7 @@ function formatarPerfil(data: PerfilUsuarioDTO): PerfilUsuarioDTO {
 export async function login(email: string, senha: string): Promise<PerfilUsuarioDTO> {
   const { data } = await api.post<string>("/login", { email, senha });
   return loginWithToken(data);
+  console.log(data)
 }
 export async function loginWithToken(data: string): Promise<PerfilUsuarioDTO> {
   // O controller responde com o token diretamente como texto.

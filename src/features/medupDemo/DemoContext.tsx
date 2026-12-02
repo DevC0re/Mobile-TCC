@@ -10,7 +10,40 @@ const Context = createContext<Value|null>(null);
 export function DemoProvider({children}:{children:React.ReactNode}) {
  const {user}=useAuth(); const [prefs,setPrefs]=useState<Preferences>({favoritos:[],convenioId:null}); const [plans,setPlans]=useState<Insurance[]>([]); const [reviews,setReviews]=useState<HospitalReview[]>([]); const account=useRef(user?.id); account.current=user?.id;
  const refreshReviews=async()=>{const id=user?.id; const data=await listReviews(); if(account.current===id)setReviews(data);};
- useEffect(()=>{setPrefs({favoritos:[],convenioId:null});setPlans([]);setReviews([]); if(!user)return; let active=true; Promise.all([preferences(),listPlans(),listReviews()]).then(([p,i,r])=>{if(active){setPrefs(p);setPlans(i);setReviews(r);}}).catch(e=>{if(active)Alert.alert("Erro ao carregar dados",getApiErrorMessage(e));});return()=>{active=false;};},[user?.id]);
+ const userId = user?.id;
+ useEffect(() => {
+   const initialPrefs: Preferences = { favoritos: [], convenioId: null };
+   const initialReviews: HospitalReview[] = [];
+   setPrefs(initialPrefs);
+   setPlans([]);
+   setReviews(initialReviews);
+   if (!userId) return;
+
+   let active = true;
+   const load = async <T,>(request: Promise<T>, apply: (data: T) => void, errorTitle: string) => {
+     try {
+       const data = await request;
+       if (active && account.current === userId) apply(data);
+     } catch (error) {
+       if (active && account.current === userId) Alert.alert(errorTitle, getApiErrorMessage(error));
+     }
+   };
+
+   // Preserve alterações e recargas concluídas enquanto os dados iniciais são buscados.
+   void load(
+     preferences(),
+     (data) => setPrefs((current) => current === initialPrefs ? data : current),
+     "Erro ao carregar preferências",
+   );
+   void load(listPlans(), setPlans, "Erro ao carregar convênios");
+   void load(
+     listReviews(),
+     (data) => setReviews((current) => current === initialReviews ? data : current),
+     "Erro ao carregar avaliações",
+   );
+
+   return () => { active = false; };
+ }, [userId]);
  const change=async(method:"put"|"delete",path:string)=>{const id=user?.id;try{const {data}=await api.request<Preferences>({method,url:path});if(account.current===id)setPrefs(data);}catch(e){Alert.alert("Não foi possível salvar",getApiErrorMessage(e));}};
  return <Context.Provider value={{role:user?.role==="ADMIN"?"ADMIN":"USER",favorites:prefs.favoritos,insurances:prefs.convenioId?[prefs.convenioId]:[],plans,reviews,refreshReviews,toggleFavorite:id=>change(prefs.favoritos.includes(id)?"delete":"put",`/usuario/me/favoritos/${id}`),addInsurance:id=>change("put",`/usuario/me/convenio/${id}`),removeInsurance:()=>change("delete","/usuario/me/convenio"),removeReview:async id=>{try{await api.delete(`/comments/${id}`);setReviews(r=>r.filter(x=>x.id!==id));return true;}catch(e){Alert.alert("Erro ao excluir",getApiErrorMessage(e));return false;}}}}>{children}</Context.Provider>;
 }

@@ -19,12 +19,19 @@ export const ProfileImage = styled.Image`
 `;
 
 export const ChangePhotoButton = styled(Pressable)`
-  align-items: flex-start;
+  flex-direction: row;
+  flex-shrink: 1;
+  align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background-color: ${theme.colors.white};
 `;
 
 export const ChangePhotoText = styled.Text`
+    flex-shrink: 1;
     font-size: 16px; 
     font-family: ${theme.fonts.semibold};
     color: ${theme.colors.black};

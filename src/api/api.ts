@@ -2,11 +2,10 @@
 import axios from "axios";
 import { getAuthToken } from "../services/tokenStorage";
 
-const API_URL = (process.env.EXPO_PUBLIC_API_URL || "https://medupp-dbbwg6bqcqbya7db.southafricanorth-01.azurewebsites.net").replace(/\/$/, "");
+const API_URL = (process.env.EXPO_PUBLIC_API_URL ).replace(/\/$/, "");
 
 export const api = axios.create({
   baseURL: API_URL,
-  timeout: 30000,
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",

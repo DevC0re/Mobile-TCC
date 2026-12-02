@@ -1,7 +1,7 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useState } from "react";
-import { View } from "react-native";
+import { useRef, useState } from "react";
+import { type LayoutChangeEvent, Platform, type ScrollView, TextInput, View } from "react-native";
 import { criarUsuario } from "../../services/usuarioService";
 import { getApiErrorMessage } from "../../services/apiError";
 import { ButtonAuth } from "../../components/auth/authButton";
@@ -41,6 +41,20 @@ interface FormTypeError {
 
 export const RegisterPage = () => {
 	const { isSmall, isTablet } = useBreakpoint();
+	const scrollRef = useRef<ScrollView>(null);
+	const scrollHeight = useRef(0);
+
+	const handleScrollLayout = ({ nativeEvent }: LayoutChangeEvent) => {
+		const { height } = nativeEvent.layout;
+		const previousHeight = scrollHeight.current;
+		scrollHeight.current = height;
+		if (height >= previousHeight) return;
+
+		const focusedInput = TextInput.State.currentlyFocusedInput();
+		if (focusedInput) {
+			scrollRef.current?.scrollResponderScrollNativeHandleToKeyboard(focusedInput, 16, true);
+		}
+	};
 
 	const navigation = useNavigation<NavigationProps>();
 
@@ -160,7 +174,12 @@ export const RegisterPage = () => {
 	};
 	return (
 		<Main>
-			<Scroll>
+			<Scroll
+				ref={scrollRef}
+				automaticallyAdjustKeyboardInsets
+				keyboardShouldPersistTaps="handled"
+				onLayout={Platform.OS === "android" ? handleScrollLayout : undefined}
+			>
 				<Conteiner isSmall={isSmall} isTablet={isTablet}>
 					<ContentWrapper>
 						<Headerauth />
