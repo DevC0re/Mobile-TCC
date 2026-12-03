@@ -20,7 +20,7 @@ export const CardFilter = ({
     accessibilityLabel={`Filtrar por ${text}`}
     accessibilityState={{ selected }}
   >
-    <CardFilterContainer>{icon}</CardFilterContainer>
+    <CardFilterContainer $selected={selected}>{icon}</CardFilterContainer>
     <CardFilterText>{text}</CardFilterText>
   </CardStyle>
 );

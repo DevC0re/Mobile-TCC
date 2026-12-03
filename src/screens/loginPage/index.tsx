@@ -94,6 +94,7 @@ export const LoginPage = () => {
 								<Input
 									textplace={"Digite seu e-mail"}
 									label={"E-mail:"}
+									autocapitalize={"none"}
 									value={formData.email}
 									onChangeText={(value) =>
 										setFormData((prevState) => ({ ...prevState, email: value }))

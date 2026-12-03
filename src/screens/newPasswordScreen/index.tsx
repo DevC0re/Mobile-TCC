@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { NavigationType } from "../../types/navigationType";
 import { api } from "../../api/api";
 import { getApiErrorMessage } from "../../services/apiError";
+import { useAuth } from "../../features/auth/AuthContext";
 import { Alert } from "react-native";
 import { useState } from "react";
 import { View } from "react-native";
@@ -28,6 +29,7 @@ interface ErrorMessage {
 
 export const NewPasswordScreen = () => {
 	const { isSmall, isTablet } = useBreakpoint();
+	const { user, signOut } = useAuth();
 
 	const [password, setPassword] = useState("");
 
@@ -52,7 +54,21 @@ export const NewPasswordScreen = () => {
     if(busy)return;
     if(!/^\d{6}$/.test(code)||password.length<8||password.length>16||password!==confirmPassword){Alert.alert("Confira os dados","Informe o código de 6 dígitos e senhas iguais de 8 a 16 caracteres.");return;}
     setBusy(true);
-    try { let token=resetToken; if(!token){const {data}=await api.post<{resetToken:string}>("/api/auth/validar-codigo",{email:params.email,codigo:code});token=data.resetToken;setResetToken(token);} await api.post("/api/auth/redefinir-senha",{resetToken:token,novaSenha:password}); Alert.alert("Senha redefinida","Entre com a nova senha.");navigation.reset({index:0,routes:[{name:"Login"}]}); }
+    try {
+      let token = resetToken;
+      if (!token) {
+        const { data } = await api.post<{ resetToken: string }>("/api/auth/validar-codigo", {
+          email: params.email,
+          codigo: code,
+        });
+        token = data.resetToken;
+        setResetToken(token);
+      }
+      await api.post("/api/auth/redefinir-senha", { resetToken: token, novaSenha: password });
+      if (user?.email.toLowerCase() === params.email.toLowerCase()) await signOut();
+      Alert.alert("Senha redefinida", "Entre com a nova senha.");
+      navigation.reset({ index: 0, routes: [{ name: "Login" }] });
+    }
     catch(e){Alert.alert("Erro",getApiErrorMessage(e));}finally{setBusy(false);}
   };
 

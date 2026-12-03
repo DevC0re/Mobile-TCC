@@ -1,7 +1,7 @@
 export type NavigationType = {
 	Login: undefined;
 	Register: undefined;
-	RecoveryPassword: undefined;
+	RecoveryPassword: { email: string } | undefined;
 	VerifyAccount: { email: string };
 	NewPassword: { email: string };
 	HomePage: undefined;

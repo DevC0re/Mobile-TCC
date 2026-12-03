@@ -14,6 +14,7 @@ import {
   SPECIALTY_FILTERS,
   type SpecialtyFilterId,
 } from "../../features/medupDemo/hospitalSearch";
+import { theme } from "../../style/theme";
 import { CardFilter } from "./cardFilter";
 import { SectionFilterScroll } from "./style";
 
@@ -50,7 +51,7 @@ export const SectionFilter = ({
       return (
         <CardFilter
           key={specialty.id}
-          icon={<Icon />}
+          icon={<Icon color={selected ? theme.colors.white : undefined} />}
           text={specialty.label}
           selected={selected}
           onPress={() => onToggleSpecialty(specialty.id)}

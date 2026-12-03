@@ -85,7 +85,6 @@ export const SearchPage = () => {
           onToggleSpecialty={toggleSpecialty}
         />
 
-        {selectedSpecialties.length > 0 && <FilterHelp>Os hospitais ainda não possuem especialidades vinculadas na resposta da API; esse filtro depende de dados do back-end.</FilterHelp>}
         <ResultsHeader>
           <Subheading>
             {loading && hospitals.length === 0

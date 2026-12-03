@@ -1,5 +1,6 @@
 import type { ImageSourcePropType } from "react-native";
 import demoHospitalImage from "../../assets/img.png";
+import type { HospitalDetails } from "../hospitals/hospitalDetailsTypes";
 
 export type HospitalId = string;
 
@@ -13,6 +14,7 @@ export interface HospitalInfo {
   /** Dados para a tag do hospital. null = informação indisponível. */
   openNow?: boolean | null;
   ownership?: "publico" | "privado" | null;
+  details?: HospitalDetails;
   image: ImageSourcePropType;
   description: string;
   specialties: string[];

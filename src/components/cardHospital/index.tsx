@@ -52,10 +52,10 @@ export const CardHospital = ({
   const summary = getHospitalWithReviews(hospital, reviews);
   const favorite = favorites.includes(hospital.id);
 
-  // Os dados são demonstrativos. Se o backend ainda não informou o status,
-  // NÃO afirmar que um hospital real está aberto ou fechado.
   const status = hospital.openNow;
-  const statusText = status == null ? "Horário não informado" : status ? "Aberto agora" : "Fechado";
+  const statusText = status == null
+    ? (hospital.details?.hours.length ? "Ver horários" : "Horário não informado")
+    : status ? "Aberto agora" : "Fechado agora";
   const statusVariant = status == null ? "neutral" : status ? "success" : "danger";
   const ownershipText = hospital.ownership === "publico"
     ? "Público"

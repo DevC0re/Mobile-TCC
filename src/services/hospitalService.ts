@@ -1,6 +1,7 @@
 import { api } from "../api/api";
 import type { HospitalResponseDTO } from "../types/apiTypes";
 import type { HospitalInfo } from "../features/medupDemo/data";
+import { getHospitalCatalogInfo } from "../features/hospitals/hospitalCatalog";
 import defaultHospitalImage from "../assets/img.png";
 
 interface PageMetadata {
@@ -68,12 +69,10 @@ export async function listarHospitais(signal?: AbortSignal): Promise<HospitalInf
       image: item.photo ? { uri: item.photo } : defaultHospitalImage,
       rating: 0,
       reviewCount: 0,
-      openNow: null,
-      ownership: null,
+      ...getHospitalCatalogInfo(item.id, item.cnpj),
       description: "O hospital ainda não cadastrou informações adicionais.",
       specialties: item.especialidadesAvaliadas ?? [],
       insurances: [],
-      vaccines: [],
     };
   });
 }

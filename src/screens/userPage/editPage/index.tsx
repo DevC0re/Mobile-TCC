@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   Alert,
   Keyboard,
@@ -7,6 +9,7 @@ import {
   Pressable,
   ScrollView,
   Text,
+  View,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Main } from "./style";
@@ -19,9 +22,12 @@ import { LoadingIndicator } from "../../../components/loadingIndicator";
 import { theme } from "../../../style/theme";
 import { useAuth } from "../../../features/auth/AuthContext";
 import { getApiErrorMessage } from "../../../services/apiError";
+import type { NavigationType } from "../../../types/navigationType";
 
 export const EditPage = () => {
   const { user, photoUri, changeProfilePhoto, removeProfilePhoto, updateName } = useAuth();
+  const navigation = useNavigation<NativeStackNavigationProp<NavigationType, "EditPage">>();
+  const accountEmail = user?.email;
   const [name, setName] = useState(user?.name ?? "");
   const [saving, setSaving] = useState(false);
   const [changingPhoto, setChangingPhoto] = useState(false);
@@ -155,7 +161,16 @@ export const EditPage = () => {
           )}
 
           <FormEdit name={name} email={user?.email ?? ""} onChangeName={setName} password={password} onChangePassword={setPassword} />
-          <Button title="Salvar alterações" loading={saving} onPress={save} />
+          <View style={{ gap: 12 }}>
+            {accountEmail && (
+              <Button
+                title="Alterar senha"
+                outlined
+                onPress={() => navigation.navigate("RecoveryPassword", { email: accountEmail })}
+              />
+            )}
+            <Button title="Salvar alterações" loading={saving} onPress={save} />
+          </View>
         </ScrollView>
         {!keyboardVisible && <NavBar activeUserPage={true} />}
       </KeyboardAvoidingView>

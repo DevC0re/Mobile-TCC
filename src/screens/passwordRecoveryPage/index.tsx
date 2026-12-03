@@ -1,6 +1,6 @@
 import { api } from "../../api/api";
 import { getApiErrorMessage } from "../../services/apiError";
-import { useNavigation } from "@react-navigation/native";
+import { type RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useState } from "react";
 import { Alert, View } from "react-native";
@@ -30,7 +30,9 @@ export const PasswordRecovery = () => {
 
 	const navigation = useNavigation<NavigationProps>();
 
-	const [email, setEmail] = useState("");
+	const accountEmail = useRoute<RouteProp<NavigationType, "RecoveryPassword">>().params?.email;
+	const [enteredEmail, setEnteredEmail] = useState("");
+	const email = accountEmail ?? enteredEmail;
 	const [emailError, setEmailError] = useState("");
 	const [error, setError] = useState(false);
 
@@ -59,18 +61,19 @@ export const PasswordRecovery = () => {
 					<Headerauth />
 					<View>
 						<TextConteiner>
-							<TitleAuth>Esqueceu sua senha</TitleAuth>
+							<TitleAuth>{accountEmail ? "Alterar senha" : "Esqueceu sua senha"}</TitleAuth>
 							<Textinstruction isSmall={isSmall}>
-								{" "}
-								Sem problemas! Insira seu endereço de e-mail abaixo e enviaremos
-								um código para redefinir sua senha.
+								{accountEmail
+									? "Enviaremos um código para o e-mail da sua conta."
+									: "Sem problemas! Insira seu endereço de e-mail abaixo e enviaremos um código para redefinir sua senha."}
 							</Textinstruction>
 						</TextConteiner>
 						<Input
 							textplace={"Digite seu E-mail"}
 							label={"Email:"}
 							value={email}
-							onChangeText={setEmail}
+							onChangeText={setEnteredEmail}
+							editable={!accountEmail}
 							error={error}
 						/>
 						{error && <MessageErro errorText={emailError} />}

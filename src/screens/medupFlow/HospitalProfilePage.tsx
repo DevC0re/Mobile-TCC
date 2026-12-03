@@ -1,13 +1,13 @@
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Heart, Info, Plus, ShieldPlus, Star, Syringe } from "lucide-react-native";
+import { Clock, Heart, Info, Plus, ShieldPlus, Star, Syringe } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Linking } from "react-native";
 import { Button } from "../../components/button";
 import { LoadingIndicator } from "../../components/loadingIndicator";
 import { ScreenLayout } from "../../components/medupFlow/ScreenLayout";
 import {
-  BodyText, CardRow, FlexContent, Heading, SectionSpace,
+  BodyText, CaptionText, CardRow, FlexContent, Heading, SectionSpace,
   SmallButtonRow, SoftButton, SoftButtonText, Subheading, WhiteCard,
 } from "../../components/medupFlow/style";
 import { useMedupDemo } from "../../features/medupDemo/DemoContext";
@@ -18,6 +18,18 @@ import type { NavigationType } from "../../types/navigationType";
 import { HeaderRow, IconPressable, LargeHospitalImage } from "./style";
 
 type Nav = NativeStackNavigationProp<NavigationType>;
+
+const HospitalSourceLink = ({ source, service }: { source: string; service: string }) => (
+  <CaptionText
+    accessibilityRole="link"
+    accessibilityLabel={`Ver fonte de ${service}`}
+    style={{ textDecorationLine: "underline" }}
+    onPress={() => void Linking.openURL(source)
+      .catch(() => Alert.alert("Não foi possível abrir a fonte dos dados."))}
+  >
+    Ver fonte
+  </CaptionText>
+);
 
 export const HospitalProfilePage = () => {
   const { params } = useRoute<RouteProp<NavigationType, "HospitalProfile">>();
@@ -36,6 +48,8 @@ export const HospitalProfilePage = () => {
     </ScreenLayout>
   );
   const favorite = favorites.includes(hospital.id);
+  const hours = hospital.details?.hours ?? [];
+  const vaccination = hospital.details?.vaccines ?? [];
 
   const changeFavorite = async () => {
     if (loadingPreferences || savingFavorite) return;
@@ -108,10 +122,27 @@ export const HospitalProfilePage = () => {
       </WhiteCard>
       <WhiteCard>
         <CardRow>
+          <Clock size={23} color={theme.colors.teal} />
+          <Subheading>Horário de funcionamento</Subheading>
+        </CardRow>
+        {hours.length === 0 && <BodyText>Horário não informado.</BodyText>}
+        {hours.map(({ service, schedule, source }) => (
+          <SectionSpace key={service}>
+            <Subheading>{service}</Subheading>
+            <BodyText>{schedule}</BodyText>
+            <HospitalSourceLink source={source} service={service} />
+          </SectionSpace>
+        ))}
+      </WhiteCard>
+      <WhiteCard>
+        <CardRow>
           <Info size={23} color={theme.colors.teal} />
           <FlexContent>
             <Subheading>Sobre o hospital</Subheading>
             <BodyText>{hospital.description}</BodyText>
+            {hospital.ownership && (
+              <BodyText>Tipo: {hospital.ownership === "publico" ? "Público" : "Privado"}</BodyText>
+            )}
           </FlexContent>
         </CardRow>
       </WhiteCard>
@@ -140,8 +171,18 @@ export const HospitalProfilePage = () => {
           <Syringe size={23} color={theme.colors.teal} />
           <Subheading>Vacinas</Subheading>
         </CardRow>
-        <BodyText>{hospital.vaccines?.length ? hospital.vaccines.join(" • ") : "Vacinas não informadas pelo servidor."}</BodyText>
-        <BodyText>Confirme a disponibilidade de vacinas diretamente com a unidade.</BodyText>
+        {vaccination.length === 0 && (
+          <BodyText>{hospital.vaccines?.length ? hospital.vaccines.join(" • ") : "Vacinas não informadas."}</BodyText>
+        )}
+        {vaccination.map(({ service, schedule, vaccines, source }) => (
+          <SectionSpace key={service}>
+            <Subheading>{service}</Subheading>
+            {schedule && <BodyText>{schedule}</BodyText>}
+            <BodyText>{vaccines?.length ? vaccines.join(" • ") : "Imunizantes não discriminados pela fonte."}</BodyText>
+            <HospitalSourceLink source={source} service={service} />
+          </SectionSpace>
+        ))}
+        <CaptionText>Confirme a disponibilidade diretamente com a unidade.</CaptionText>
       </WhiteCard>
       <Button title="Ver avaliações" outlined onPress={() => navigation.navigate("HospitalReviews", { hospitalId: hospital.id })} />
     </ScreenLayout>
