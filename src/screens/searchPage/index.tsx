@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Keyboard, ScrollView } from "react-native";
+import { Keyboard, ScrollView, Text } from "react-native";
 import { Header } from "../../components/header";
 import { InputSearch } from "../../components/input";
 import { LoadingIndicator } from "../../components/loadingIndicator";
@@ -87,7 +87,7 @@ export const SearchPage = () => {
 
         <ResultsHeader>
           <Subheading>
-            {loading && hospitals.length === 0
+            {error || (loading && hospitals.length === 0)
               ? "Hospitais encontrados"
               : `Hospitais encontrados (${filtered.length})`}
           </Subheading>
@@ -103,7 +103,18 @@ export const SearchPage = () => {
         </ResultsHeader>
 
         {loading && <LoadingIndicator label="Carregando hospitais" />}
-        {!!error && <BodyText onPress={() => void refresh()}>{error} Toque para tentar novamente.</BodyText>}
+        {!!error && (
+          <BodyText>
+            {error}{" "}
+            <Text
+              accessibilityRole="button"
+              onPress={() => void refresh()}
+              style={{ textDecorationLine: "underline" }}
+            >
+              Atualizar lista
+            </Text>
+          </BodyText>
+        )}
 
         {filtered.map((hospital) => (
           <CardHospital

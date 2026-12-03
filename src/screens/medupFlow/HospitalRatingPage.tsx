@@ -10,6 +10,7 @@ import { StarRating } from "../../components/medupFlow/StarRating";
 import { BodyText, Subheading, WhiteCard } from "../../components/medupFlow/style";
 import { CRITERIA, type Criterion, type RatingScores } from "../../features/medupDemo/data";
 import type { NavigationType } from "../../types/navigationType";
+import { actionErrorMessage } from "../../utils/actionErrorMessage";
 import { CriteriaRow } from "./style";
 import { useHospitals } from "../../features/hospitals/HospitalsContext";
 
@@ -28,7 +29,7 @@ export const HospitalRatingPage = () => {
 
   if (!hospital) return (
     <ScreenLayout title="Avaliar hospital">
-      {loading ? <LoadingIndicator label="Carregando hospital" placement="screen" /> : <BodyText>Hospital não encontrado.</BodyText>}
+      {loading ? <LoadingIndicator label="Carregando hospital" placement="screen" /> : <BodyText>{actionErrorMessage("carregar o hospital")}</BodyText>}
     </ScreenLayout>
   );
   const continueReview = () => {

@@ -14,6 +14,7 @@ import { getHospitalWithReviews } from "../../features/medupDemo/data";
 import { useHospitals } from "../../features/hospitals/HospitalsContext";
 import { theme } from "../../style/theme";
 import type { NavigationType } from "../../types/navigationType";
+import { actionErrorMessage } from "../../utils/actionErrorMessage";
 import { DeleteReviewButton, DeleteReviewText, ReviewPhoto } from "./style";
 
 type Nav = NativeStackNavigationProp<NavigationType>;
@@ -31,8 +32,8 @@ export const ReviewDetailsPage = () => {
   if (loadingReviews || !review) return (
     <ScreenLayout title="Detalhes da avaliação">
       {loadingReviews ? <LoadingIndicator label="Carregando avaliação" placement="screen" /> : (
-        <WhiteCard><Subheading>Avaliação indisponível</Subheading>
-          <BodyText>Esta avaliação foi excluída ou não está mais disponível.</BodyText>
+        <WhiteCard>
+          <BodyText>{actionErrorMessage("carregar a avaliação")}</BodyText>
         </WhiteCard>
       )}
     </ScreenLayout>
@@ -57,7 +58,7 @@ export const ReviewDetailsPage = () => {
         onPress={() => navigation.navigate("HospitalProfile", { hospitalId: hospital.id })} />}
       {!hospital && (loadingHospital
         ? <LoadingIndicator label="Carregando hospital" />
-        : <BodyText>Hospital não encontrado.</BodyText>)}
+        : <BodyText>{actionErrorMessage("carregar o hospital")}</BodyText>)}
       <WhiteCard>
         <View><Subheading>{review.author}</Subheading><CaptionText>{review.date}</CaptionText></View>
         <CardRow style={{ flexWrap: "wrap" }}>
@@ -81,7 +82,7 @@ export const ReviewDetailsPage = () => {
                 <Subheading>Excluir avaliação?</Subheading>
                 <Pressable onPress={() => setConfirming(false)} accessibilityRole="button" accessibilityLabel="Fechar confirmação" style={{ padding: 12 }}><X size={22} color="#193650" /></Pressable>
               </CardRow>
-              <BodyText>A avaliação de {review.author} será excluída do servidor. Essa ação não pode ser desfeita.</BodyText>
+              <BodyText>A avaliação de {review.author} será excluída. Essa ação não pode ser desfeita.</BodyText>
               <SoftButton style={{ flex: 0 }} onPress={() => setConfirming(false)} accessibilityRole="button"><SoftButtonText>Cancelar</SoftButtonText></SoftButton>
               <DeleteReviewButton
                 disabled={deleting}

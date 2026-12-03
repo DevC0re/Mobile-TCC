@@ -36,19 +36,3 @@ api.interceptors.request.use(async (config) => {
 
   return config;
 });
-
-// Identifica possíveis erros na comunicação
-api.interceptors.response.use(
-    (response) => response,
-    (error) => {
-      console.error("Erro na API:", {
-        url: error.config?.url,
-        baseURL: error.config?.baseURL,
-        status: error.response?.status,
-        message: error.message,
-        code: error.code,
-      });
-
-      return Promise.reject(error);
-    }
-);

@@ -11,7 +11,7 @@ import { LoadingIndicator } from "../../../components/loadingIndicator";
 import { NavBar } from "../../../components/navBar";
 import type { NavigationType } from "../../../types/navigationType";
 import { listarEnderecos, excluirEndereco, definirEnderecoPrincipal, type EnderecoDTO } from "../../../services/addressService";
-import { getApiErrorMessage } from "../../../services/apiError";
+import { actionErrorMessage, showActionError } from "../../../utils/actionErrorMessage";
 
 type Nav = NativeStackNavigationProp<NavigationType>;
 export const AddressPage = () => {
@@ -23,7 +23,7 @@ export const AddressPage = () => {
     setLoading(true);
     setError("");
     try { setAddresses(await listarEnderecos()); }
-    catch (e) { setError(getApiErrorMessage(e)); }
+    catch { setError(actionErrorMessage("carregar seus endereços")); }
     finally { setLoading(false); }
   }, []);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
@@ -32,13 +32,13 @@ export const AddressPage = () => {
       { text: "Cancelar", style: "cancel" },
       { text: "Excluir", style: "destructive", onPress: async () => {
         try { await excluirEndereco(item.id); await load(); }
-        catch (e) { Alert.alert("Erro", getApiErrorMessage(e)); }
+        catch { showActionError("excluir o endereço"); }
       } },
     ]);
   };
   const setPrincipal = async (id: string) => {
     try { await definirEnderecoPrincipal(id); await load(); }
-    catch (e) { Alert.alert("Erro", getApiErrorMessage(e)); }
+    catch { showActionError("definir o endereço principal"); }
   };
   return (
     <Main>

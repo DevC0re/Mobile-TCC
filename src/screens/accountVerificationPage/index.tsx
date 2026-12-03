@@ -9,11 +9,11 @@ import { MessageErro } from "../../components/erroMsg";
 import { LoadingIndicator } from "../../components/loadingIndicator";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { confirmarEmail, reenviarCodigo } from "../../services/usuarioService";
-import { getApiErrorMessage } from "../../services/apiError";
 import {
   ButtonSectionAuth, ConteinerAuth, ContentWrapper, Main, Textinstruction, TitleAuth,
 } from "../../style/global";
 import type { NavigationType } from "../../types/navigationType";
+import { actionErrorMessage } from "../../utils/actionErrorMessage";
 import { SendcodeContent, SendcodeLink, SendcodeText, TextContainer, TextHighlight } from "./style";
 
 type Nav = NativeStackNavigationProp<NavigationType, "VerifyAccount">;
@@ -40,8 +40,8 @@ export const VerificationPage = () => {
     try {
       await reenviarCodigo(email);
       setSeconds(60);
-    } catch (err) {
-      setError(getApiErrorMessage(err, "Não foi possível reenviar o código."));
+    } catch {
+      setError(actionErrorMessage("reenviar o código"));
     } finally {
       setPendingAction(null);
     }
@@ -58,8 +58,8 @@ export const VerificationPage = () => {
     try {
       await confirmarEmail(email, code.trim());
       navigation.reset({ index: 0, routes: [{ name: "Login" }] });
-    } catch (err) {
-      setError(getApiErrorMessage(err, "Código incorreto ou expirado."));
+    } catch {
+      setError(actionErrorMessage("verificar sua conta"));
     } finally {
       setPendingAction(null);
     }

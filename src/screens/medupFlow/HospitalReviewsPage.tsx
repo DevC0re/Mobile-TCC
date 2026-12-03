@@ -9,6 +9,7 @@ import { BodyText, CaptionText, SectionSpace, Subheading, WhiteCard } from "../.
 import { useMedupDemo } from "../../features/medupDemo/DemoContext";
 import { useHospitals } from "../../features/hospitals/HospitalsContext";
 import type { NavigationType } from "../../types/navigationType";
+import { actionErrorMessage } from "../../utils/actionErrorMessage";
 
 type Nav = NativeStackNavigationProp<NavigationType>;
 
@@ -21,7 +22,7 @@ export const HospitalReviewsPage = () => {
   const hospitalReviews = reviews.filter((review) => review.hospitalId === params.hospitalId);
   if (!hospital) return (
     <ScreenLayout title="Avaliações">
-      {loadingHospital ? <LoadingIndicator label="Carregando hospital" placement="screen" /> : <BodyText>Hospital não encontrado.</BodyText>}
+      {loadingHospital ? <LoadingIndicator label="Carregando hospital" placement="screen" /> : <BodyText>{actionErrorMessage("carregar o hospital")}</BodyText>}
     </ScreenLayout>
   );
 
@@ -32,7 +33,7 @@ export const HospitalReviewsPage = () => {
         {loadingReviews && <LoadingIndicator label="Carregando avaliações" />}
         {!loadingReviews && hospitalReviews.length === 0 && (
           <WhiteCard>
-            <BodyText>Ainda não há avaliações disponíveis pela API.</BodyText>
+            <BodyText>Ainda não há avaliações para este hospital.</BodyText>
           </WhiteCard>
         )}
         {!loadingReviews && hospitalReviews.map((review) => (

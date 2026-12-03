@@ -2,7 +2,6 @@ import { useNavigation, useRoute, type RouteProp } from "@react-navigation/nativ
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { NavigationType } from "../../types/navigationType";
 import { api } from "../../api/api";
-import { getApiErrorMessage } from "../../services/apiError";
 import { useAuth } from "../../features/auth/AuthContext";
 import { Alert } from "react-native";
 import { useState } from "react";
@@ -20,6 +19,7 @@ import {
 	Textinstruction,
 	TitleAuth,
 } from "../../style/global";
+import { showActionError } from "../../utils/actionErrorMessage";
 import { TextContainer } from "../accountVerificationPage/style";
 
 interface ErrorMessage {
@@ -68,8 +68,11 @@ export const NewPasswordScreen = () => {
       if (user?.email.toLowerCase() === params.email.toLowerCase()) await signOut();
       Alert.alert("Senha redefinida", "Entre com a nova senha.");
       navigation.reset({ index: 0, routes: [{ name: "Login" }] });
+    } catch {
+      showActionError("concluir a redefinição da senha");
+    } finally {
+      setBusy(false);
     }
-    catch(e){Alert.alert("Erro",getApiErrorMessage(e));}finally{setBusy(false);}
   };
 
 	return (

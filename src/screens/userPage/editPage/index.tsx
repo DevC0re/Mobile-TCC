@@ -21,8 +21,8 @@ import { Button } from "../../../components/button";
 import { LoadingIndicator } from "../../../components/loadingIndicator";
 import { theme } from "../../../style/theme";
 import { useAuth } from "../../../features/auth/AuthContext";
-import { getApiErrorMessage } from "../../../services/apiError";
 import type { NavigationType } from "../../../types/navigationType";
+import { showActionError } from "../../../utils/actionErrorMessage";
 
 export const EditPage = () => {
   const { user, photoUri, changeProfilePhoto, removeProfilePhoto, updateName } = useAuth();
@@ -43,8 +43,8 @@ export const EditPage = () => {
       await updateName(name.trim(), password);
       setPassword("");
       Alert.alert("Perfil atualizado", "Seu nome foi salvo com sucesso.");
-    } catch (error) {
-      Alert.alert("Erro ao atualizar", getApiErrorMessage(error));
+    } catch {
+      showActionError("salvar as alterações do perfil");
     } finally { setSaving(false); }
   };
 
@@ -72,8 +72,8 @@ export const EditPage = () => {
       const asset = result.assets[0];
       await changeProfilePhoto(asset.uri, asset.mimeType, asset.fileSize);
       Alert.alert("Foto alterada", "Sua foto foi salva neste dispositivo.");
-    } catch (error) {
-      Alert.alert("Não foi possível alterar a foto", error instanceof Error ? error.message : "Tente novamente.");
+    } catch {
+      showActionError("alterar a foto do perfil");
     } finally {
       setChangingPhoto(false);
     }
@@ -98,7 +98,7 @@ export const EditPage = () => {
     try {
       await removeProfilePhoto();
     } catch {
-      Alert.alert("Erro", "Não foi possível remover sua foto.");
+      showActionError("remover a foto do perfil");
     } finally {
       setRemovingPhoto(false);
     }

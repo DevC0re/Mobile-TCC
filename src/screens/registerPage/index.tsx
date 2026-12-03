@@ -3,7 +3,6 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useState } from "react";
 import { Platform, View } from "react-native";
 import { criarUsuario } from "../../services/usuarioService";
-import { getApiErrorMessage } from "../../services/apiError";
 import { ButtonAuth } from "../../components/auth/authButton";
 import { Headerauth } from "../../components/auth/authheader";
 import { Input } from "../../components/auth/authInput";
@@ -11,6 +10,7 @@ import { MessageErro } from "../../components/erroMsg";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { Scroll } from "../../style/global";
 import type { NavigationType } from "../../types/navigationType";
+import { actionErrorMessage } from "../../utils/actionErrorMessage";
 import { validations } from "../../utils/validations";
 import {
 	ButtonSection,
@@ -154,9 +154,9 @@ export const RegisterPage = () => {
 		try {
 			await criarUsuario(user);
 			navigation.navigate("VerifyAccount", { email: user.email.trim().toLowerCase() });
-		} catch (error) {
+		} catch {
 			setErrors((previous) => ({ ...previous, email: true }));
-			setEformData((previous) => ({ ...previous, email: getApiErrorMessage(error, "Cadastro não realizado.") }));
+			setEformData((previous) => ({ ...previous, email: actionErrorMessage("criar sua conta") }));
 		} finally {
 			setLoading(false);
 		}

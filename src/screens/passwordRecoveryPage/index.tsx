@@ -1,9 +1,8 @@
 import { api } from "../../api/api";
-import { getApiErrorMessage } from "../../services/apiError";
 import { type RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { ButtonAuth } from "../../components/auth/authButton";
 import { Headerauth } from "../../components/auth/authheader";
 import { Input } from "../../components/auth/authInput";
@@ -17,6 +16,7 @@ import {
 	TitleAuth,
 } from "../../style/global";
 import type { NavigationType } from "../../types/navigationType";
+import { showActionError } from "../../utils/actionErrorMessage";
 import { validations } from "../../utils/validations";
 import { TextConteiner, Textinstruction } from "./style";
 
@@ -50,7 +50,14 @@ export const PasswordRecovery = () => {
 			setEmailError("");
 
 			setBusy(true);
-            try { await api.post("/api/auth/esqueci-senha", {email:email.trim()}); navigation.navigate("NewPassword", {email:email.trim()}); } catch(e) { Alert.alert("Erro",getApiErrorMessage(e)); } finally {setBusy(false); }
+			try {
+				await api.post("/api/auth/esqueci-senha", { email: email.trim() });
+				navigation.navigate("NewPassword", { email: email.trim() });
+			} catch {
+				showActionError("enviar o código de redefinição de senha");
+			} finally {
+				setBusy(false);
+			}
 		}
 	};
 

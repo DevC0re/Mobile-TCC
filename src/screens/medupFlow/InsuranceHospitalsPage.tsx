@@ -6,23 +6,26 @@ import { BodyText, SectionSpace, Subheading } from "../../components/medupFlow/s
 import { useMedupDemo } from "../../features/medupDemo/DemoContext";
 import { useHospitals } from "../../features/hospitals/HospitalsContext";
 import type { NavigationType } from "../../types/navigationType";
+import { actionErrorMessage } from "../../utils/actionErrorMessage";
 import { InsuranceBrand, InsuranceBrandText } from "./style";
 
 export const InsuranceHospitalsPage = () => {
   const { params } = useRoute<RouteProp<NavigationType, "InsuranceHospitals">>();
   const { plans, loadingPlans } = useMedupDemo();
-  const plan = plans.find((item) => item.id === params.insuranceId);
-  const { hospitals: allHospitals, loading: loadingHospitals } = useHospitals();
+  const insurance = plans.find((item) => item.id === params.insuranceId);
+  const { hospitals: allHospitals, loading: loadingHospitals, error: hospitalsError } = useHospitals();
 
-  if (!plan && loadingPlans) return (
+  if (!insurance) return (
     <ScreenLayout title="Perfil do convênio" navbar>
-      <LoadingIndicator label="Carregando convênio" placement="screen" />
+      {loadingPlans
+        ? <LoadingIndicator label="Carregando convênio" placement="screen" />
+        : <BodyText>{actionErrorMessage("carregar o convênio")}</BodyText>}
     </ScreenLayout>
   );
 
-  const insurance = plan ?? { id: params.insuranceId, name: "Convênio", hospitalIds: [] };
   const hospitals = allHospitals.filter((hospital) => insurance.hospitalIds?.includes(hospital.id));
-  const loading = loadingHospitals && !!insurance.hospitalIds?.length && hospitals.length === 0;
+  const hasHospitalLinks = Boolean(insurance.hospitalIds?.length);
+  const loading = loadingHospitals && hasHospitalLinks && hospitals.length === 0;
 
   return (
     <ScreenLayout title="Perfil do convênio" navbar>
@@ -37,7 +40,11 @@ export const InsuranceHospitalsPage = () => {
         {hospitals.map((hospital) => (
           <CardHospital key={hospital.id} hospital={hospital} />
         ))}
-        {!loading && hospitals.length === 0 && <BodyText>Nenhum vínculo entre hospitais e convênios foi informado pela API.</BodyText>}
+        {!loading && hospitals.length === 0 && (
+          <BodyText>{hasHospitalLinks && hospitalsError
+            ? actionErrorMessage("carregar os hospitais do convênio")
+            : "Nenhum hospital está disponível para este convênio."}</BodyText>
+        )}
       </SectionSpace>
     </ScreenLayout>
   );

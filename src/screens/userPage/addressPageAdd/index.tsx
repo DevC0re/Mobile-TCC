@@ -46,7 +46,7 @@ import {
     SubmitArea,
 } from "./style";
 import { saveAddressToApi, atualizarEndereco, buscarEndereco } from "../../../services/addressService";
-import { getApiErrorMessage } from "../../../services/apiError";
+import { actionErrorMessage, showActionError } from "../../../utils/actionErrorMessage";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { NavigationType } from "../../../types/navigationType";
@@ -115,8 +115,8 @@ export const AddressPageAdd = ({
         if (saved.latitude != null && saved.longitude != null) {
           setCoordinates({latitude: saved.latitude, longitude: saved.longitude});
         }
-      }).catch((error) => {
-        if (mounted) Alert.alert("Erro ao carregar endereço", getApiErrorMessage(error));
+      }).catch(() => {
+        if (mounted) showActionError("carregar o endereço");
       }).finally(() => {
         if (mounted) setLoadedAddressId(addressId);
       });
@@ -212,13 +212,9 @@ export const AddressPageAdd = ({
                     cidade: found.localidade || previous.cidade,
                     uf: found.uf || previous.uf,
                 }));
-            } catch (error) {
+            } catch {
                 if (!cancelled) {
-                    setCepError(
-                        error instanceof Error
-                            ? error.message
-                            : "Erro ao consultar CEP."
-                    );
+                    setCepError(actionErrorMessage("consultar o CEP"));
                 }
             } finally {
                 if (!cancelled) {
@@ -288,10 +284,7 @@ export const AddressPageAdd = ({
                 const found = addresses[0];
 
                 if (!found) {
-                    Alert.alert(
-                        "Localização encontrada",
-                        "Confira e preencha os dados manualmente."
-                    );
+                    showActionError("identificar o endereço pela localização");
                     return;
                 }
 
@@ -346,16 +339,10 @@ export const AddressPageAdd = ({
                             : previous.uf),
                 }));
             } catch {
-                Alert.alert(
-                    "Localização encontrada",
-                    "Não foi possível identificar o endereço completo."
-                );
+                showActionError("identificar o endereço pela localização");
             }
         } catch {
-            Alert.alert(
-                "Erro",
-                "Não foi possível obter sua localização."
-            );
+            showActionError("obter sua localização");
         } finally {
             setLocationLoading(false);
         }
@@ -417,11 +404,8 @@ export const AddressPageAdd = ({
             else await saveAddressToApi(payload);
             Alert.alert("Endereço salvo", "Seu endereço foi salvo com sucesso.");
             navigation.goBack();
-        } catch (error) {
-            Alert.alert(
-                "Não foi possível salvar",
-                getApiErrorMessage(error, "Tente novamente.")
-            );
+        } catch {
+            showActionError("salvar o endereço");
         } finally {
             setSaving(false);
         }

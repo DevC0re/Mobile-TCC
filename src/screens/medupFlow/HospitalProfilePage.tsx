@@ -15,6 +15,7 @@ import { getHospitalWithReviews } from "../../features/medupDemo/data";
 import { useHospitals } from "../../features/hospitals/HospitalsContext";
 import { theme } from "../../style/theme";
 import type { NavigationType } from "../../types/navigationType";
+import { actionErrorMessage, showActionError } from "../../utils/actionErrorMessage";
 import { HeaderRow, IconPressable, LargeHospitalImage } from "./style";
 
 type Nav = NativeStackNavigationProp<NavigationType>;
@@ -25,7 +26,7 @@ const HospitalSourceLink = ({ source, service }: { source: string; service: stri
     accessibilityLabel={`Ver fonte de ${service}`}
     style={{ textDecorationLine: "underline" }}
     onPress={() => void Linking.openURL(source)
-      .catch(() => Alert.alert("Não foi possível abrir a fonte dos dados."))}
+      .catch(() => showActionError("abrir a fonte das informações"))}
   >
     Ver fonte
   </CaptionText>
@@ -44,7 +45,7 @@ export const HospitalProfilePage = () => {
     <ScreenLayout title="Perfil do hospital">
       {loadingHospital
         ? <LoadingIndicator label="Carregando hospital" placement="screen" />
-        : <BodyText>Hospital não encontrado. Atualize a lista na Home.</BodyText>}
+        : <BodyText>{actionErrorMessage("carregar o perfil do hospital")}</BodyText>}
     </ScreenLayout>
   );
   const favorite = favorites.includes(hospital.id);
@@ -66,19 +67,19 @@ export const HospitalProfilePage = () => {
     try {
       await Linking.openURL(`https://www.openstreetmap.org/search?query=${query}`);
     } catch {
-      Alert.alert("Mapa indisponível", "Não foi possível abrir o OpenStreetMap.");
+      showActionError("abrir o mapa");
     }
   };
 
   const callHospital = async () => {
     if (!hospital.phone) {
-      Alert.alert("Telefone indisponível", "O telefone não está cadastrado no servidor.");
+      Alert.alert("Telefone indisponível", "Este hospital ainda não informou um telefone.");
       return;
     }
     try {
       await Linking.openURL(`tel:${hospital.phone}`);
     } catch {
-      Alert.alert("Ligação indisponível", "Não foi possível abrir o aplicativo de telefone.");
+      showActionError("ligar para o hospital");
     }
   };
 
@@ -109,7 +110,7 @@ export const HospitalProfilePage = () => {
           {loadingReviews ? <LoadingIndicator label="Carregando avaliações" placement="inline" /> : (
             <>
               <Star size={15} color={theme.colors.navy} fill={theme.colors.navy} />
-              <Subheading>{hospital.reviewCount ? `${hospital.rating.toFixed(1).replace(".", ",")} (${hospital.reviewCount} avaliações)` : "Avaliações indisponíveis"}</Subheading>
+              <Subheading>{hospital.reviewCount ? `${hospital.rating.toFixed(1).replace(".", ",")} (${hospital.reviewCount} avaliações)` : "Sem avaliações"}</Subheading>
             </>
           )}
         </IconPressable>
@@ -151,7 +152,7 @@ export const HospitalProfilePage = () => {
           <Plus size={23} color={theme.colors.teal} />
           <FlexContent>
             <Subheading>Especialidades</Subheading>
-            <BodyText>{hospital.specialties.length ? hospital.specialties.join(", ") : "Não informadas pelo servidor."}</BodyText>
+            <BodyText>{hospital.specialties.length ? hospital.specialties.join(", ") : "Especialidades não informadas."}</BodyText>
           </FlexContent>
         </CardRow>
       </WhiteCard>
@@ -161,7 +162,7 @@ export const HospitalProfilePage = () => {
           <FlexContent>
             <Subheading>Convênios aceitos</Subheading>
             {loadingPlans ? <LoadingIndicator label="Carregando convênios aceitos" /> : (
-              <BodyText>{hospital.insurances.length ? hospital.insurances.join(", ") : "Não informados pelo servidor."}</BodyText>
+              <BodyText>{hospital.insurances.length ? hospital.insurances.join(", ") : "Convênios não informados."}</BodyText>
             )}
           </FlexContent>
         </CardRow>

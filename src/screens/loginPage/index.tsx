@@ -1,7 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "../../features/auth/AuthContext";
-import { getApiErrorMessage } from "../../services/apiError";
 import { useState } from "react";
 import { View } from "react-native";
 import { ButtonAuth } from "../../components/auth/authButton";
@@ -12,6 +11,7 @@ import { MessageErro } from "../../components/erroMsg";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { Scroll } from "../../style/global";
 import type { NavigationType } from "../../types/navigationType";
+import { actionErrorMessage } from "../../utils/actionErrorMessage";
 import {
 	ButtonSection,
 	Conteiner,
@@ -66,8 +66,8 @@ export const LoginPage = () => {
     try {
       await signIn(formData.email.trim().toLowerCase(), formData.password);
       navigation.reset({ index: 0, routes: [{ name: "HomePage" }] });
-    } catch (error) {
-      setEformData(getApiErrorMessage(error, "Não foi possível entrar."));
+    } catch {
+      setEformData(actionErrorMessage("entrar na sua conta"));
       setError(true);
     } finally {
       setLoading(false);
@@ -101,8 +101,6 @@ export const LoginPage = () => {
 									}
 									error={error}
 								/>
-								{error && <MessageErro errorText={eformData} />}
-
 								<Input
 									textplace={"Digite sua senha"}
 									label={"Senha:"}

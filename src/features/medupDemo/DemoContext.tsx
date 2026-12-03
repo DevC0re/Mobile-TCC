@@ -1,9 +1,8 @@
 import React, { createContext, useContext, useEffect, useState, useRef } from "react";
-import { Alert } from "react-native";
 import { useAuth } from "../auth/AuthContext";
 import { api } from "../../api/api";
-import { getApiErrorMessage } from "../../services/apiError";
 import { listPlans, listReviews, preferences, type Insurance, type Preferences } from "../../services/medupService";
+import { showActionError } from "../../utils/actionErrorMessage";
 import type { HospitalReview } from "./data";
 interface Value {
   role: "ADMIN" | "USER";
@@ -50,12 +49,12 @@ export function DemoProvider({children}:{children:React.ReactNode}) {
    if (!userId) return;
 
    let active = true;
-   const load = async <T,>(resource: Resource, request: Promise<T>, apply: (data: T) => void, errorTitle: string) => {
+   const load = async <T,>(resource: Resource, request: Promise<T>, apply: (data: T) => void, action: string) => {
      try {
        const data = await request;
        if (active && account.current === userId) apply(data);
-     } catch (error) {
-       if (active && account.current === userId) Alert.alert(errorTitle, getApiErrorMessage(error));
+     } catch {
+       if (active && account.current === userId) showActionError(action);
      } finally {
        if (active && account.current === userId) {
          setFinishedFor((current) => ({ ...current, [resource]: userId }));
@@ -68,19 +67,26 @@ export function DemoProvider({children}:{children:React.ReactNode}) {
      "preferences",
      preferences(),
      (data) => setPrefs((current) => current === initialPrefs ? data : current),
-     "Erro ao carregar preferências",
+     "carregar suas preferências",
    );
-   void load("plans", listPlans(), setPlans, "Erro ao carregar convênios");
+   void load("plans", listPlans(), setPlans, "carregar os convênios");
    void load(
      "reviews",
      listReviews(),
      (data) => setReviews((current) => current === initialReviews ? data : current),
-     "Erro ao carregar avaliações",
+     "carregar as avaliações",
    );
 
    return () => { active = false; };
  }, [userId]);
- const change=async(method:"put"|"delete",path:string)=>{const id=user?.id;try{const {data}=await api.request<Preferences>({method,url:path});if(account.current===id)setPrefs(data);}catch(e){Alert.alert("Não foi possível salvar",getApiErrorMessage(e));}};
+ const change = async (method: "put" | "delete", path: string, action: string) => {
+   try {
+     const { data } = await api.request<Preferences>({ method, url: path });
+     if (account.current === userId) setPrefs(data);
+   } catch {
+     showActionError(action);
+   }
+ };
  return (
    <Context.Provider value={{
      role: user?.role === "ADMIN" ? "ADMIN" : "USER",
@@ -92,16 +98,16 @@ export function DemoProvider({children}:{children:React.ReactNode}) {
      loadingPlans,
      loadingReviews,
      refreshReviews,
-     toggleFavorite: (id) => change(prefs.favoritos.includes(id) ? "delete" : "put", `/usuario/me/favoritos/${id}`),
-     addInsurance: (id) => change("put", `/usuario/me/convenio/${id}`),
-     removeInsurance: () => change("delete", "/usuario/me/convenio"),
+     toggleFavorite: (id) => change(prefs.favoritos.includes(id) ? "delete" : "put", `/usuario/me/favoritos/${id}`, "atualizar os favoritos"),
+     addInsurance: (id) => change("put", `/usuario/me/convenio/${id}`, "salvar o convênio"),
+     removeInsurance: () => change("delete", "/usuario/me/convenio", "remover o convênio"),
      removeReview: async (id) => {
        try {
          await api.delete(`/comments/${id}`);
          if (account.current === userId) setReviews((current) => current.filter((review) => review.id !== id));
          return true;
-       } catch (error) {
-         Alert.alert("Erro ao excluir", getApiErrorMessage(error));
+       } catch {
+         showActionError("excluir a avaliação");
          return false;
        }
      },

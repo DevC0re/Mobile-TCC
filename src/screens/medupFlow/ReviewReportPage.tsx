@@ -1,7 +1,6 @@
 import * as ImagePicker from "expo-image-picker";
 import { publishReview, uploadImage } from "../../services/medupService";
 import { useMedupDemo } from "../../features/medupDemo/DemoContext";
-import { getApiErrorMessage } from "../../services/apiError";
 import { useRef, useState } from "react";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -15,6 +14,7 @@ import { BodyText, CaptionText, CardRow, FlexContent, Heading, Subheading, White
 import { useHospitals } from "../../features/hospitals/HospitalsContext";
 import { theme } from "../../style/theme";
 import type { NavigationType } from "../../types/navigationType";
+import { actionErrorMessage, showActionError } from "../../utils/actionErrorMessage";
 import { CommentInput, IconPressable, PhotoPicker, PreviewImage } from "./style";
 
 type Nav = NativeStackNavigationProp<NavigationType>;
@@ -32,25 +32,43 @@ export const ReviewReportPage = () => {
   const [busy, setBusy] = useState(false);
   const [mime, setMime] = useState<string | null>(null);
   const choosePhoto = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({mediaTypes:["images"], quality:0.8});
-    if (!result.canceled) { setPhotoUri(result.assets[0].uri); setMime(result.assets[0].mimeType ?? null); }
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
+      if (!result.canceled) {
+        setPhotoUri(result.assets[0].uri);
+        setMime(result.assets[0].mimeType ?? null);
+      }
+    } catch {
+      showActionError("selecionar a foto");
+    }
   };
   const submit = async () => {
     if (busy || !comment.trim()) return;
-    setBusy(true); Keyboard.dismiss();
+    setBusy(true);
+    Keyboard.dismiss();
     try {
       const id = await publishReview(params.hospitalId, comment.trim(), params.overall, params.scores);
-      try { if(photoUri) await uploadImage(`/comments/${id}/photos`,photoUri,mime); }
-      catch(e) { Alert.alert("Avaliação publicada sem foto",getApiErrorMessage(e)); }
-      try { await refreshReviews(); } catch(e) { Alert.alert("Avaliação publicada", "Não foi possível atualizar a lista agora."); }
-      navigation.navigate("HospitalReviews", {hospitalId:params.hospitalId});
-    } catch(e) { Alert.alert("Erro ao publicar",getApiErrorMessage(e)); }
-    finally { setBusy(false); }
+      try {
+        if (photoUri) await uploadImage(`/comments/${id}/photos`, photoUri, mime);
+      } catch {
+        Alert.alert("Avaliação publicada sem foto", actionErrorMessage("enviar a foto"));
+      }
+      try {
+        await refreshReviews();
+      } catch {
+        Alert.alert("Avaliação publicada", actionErrorMessage("atualizar a lista de avaliações"));
+      }
+      navigation.navigate("HospitalReviews", { hospitalId: params.hospitalId });
+    } catch {
+      showActionError("publicar a avaliação");
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (!hospital) return (
     <ScreenLayout title="Seu relato">
-      {loadingHospital ? <LoadingIndicator label="Carregando hospital" placement="screen" /> : <BodyText>Hospital não encontrado.</BodyText>}
+      {loadingHospital ? <LoadingIndicator label="Carregando hospital" placement="screen" /> : <BodyText>{actionErrorMessage("carregar o hospital")}</BodyText>}
     </ScreenLayout>
   );
   return (

@@ -1,4 +1,4 @@
-import { Alert, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Header } from "../../components/header";
 import { NavBar } from "../../components/navBar";
 import {
@@ -19,6 +19,7 @@ import { useAuth } from "../../features/auth/AuthContext";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { NavigationType } from "../../types/navigationType";
+import { showActionError } from "../../utils/actionErrorMessage";
 
 export const UserPage = () => {
   const { user, photoUri, signOut } = useAuth();
@@ -28,7 +29,7 @@ export const UserPage = () => {
       await signOut();
       navigation.reset({ index: 0, routes: [{ name: "Login" }] });
     } catch {
-      Alert.alert("Erro", "Não foi possível encerrar sua sessão.");
+      showActionError("sair da sua conta");
     }
   };
 	return (

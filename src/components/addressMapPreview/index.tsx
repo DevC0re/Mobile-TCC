@@ -7,10 +7,11 @@ import {
 
 import { Crosshair, MapPin } from "lucide-react-native";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { theme } from "../../style/theme";
 import type { Coordinates } from "../../types/addressType";
+import { actionErrorMessage } from "../../utils/actionErrorMessage";
 import { LoadingIndicator } from "../loadingIndicator";
 
 import {
@@ -40,8 +41,7 @@ export const AddressMapPreview = ({
                                       loading = false,
                                   }: AddressMapPreviewProps) => {
     const center = coordinates ?? DEFAULT_LOCATION;
-    const [mapLoading, setMapLoading] = useState(true);
-    const finishMapLoading = () => setMapLoading(false);
+    const [mapState, setMapState] = useState<"loading" | "ready" | "error">("loading");
 
     return (
         <View>
@@ -55,8 +55,8 @@ export const AddressMapPreview = ({
                         touchRotate={false}
                         touchPitch={false}
                         doubleTapZoom={false}
-                        onDidFinishLoadingMap={finishMapLoading}
-                        onDidFailLoadingMap={finishMapLoading}
+                        onDidFinishLoadingMap={() => setMapState("ready")}
+                        onDidFailLoadingMap={() => setMapState("error")}
                         attribution
                     >
                         <Camera
@@ -89,7 +89,7 @@ export const AddressMapPreview = ({
                     </Map>
                 </MapLayer>
 
-                {mapLoading && (
+                {mapState === "loading" && (
                     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
                         <LoadingIndicator label="Carregando mapa" placement="screen" />
                     </View>
@@ -128,6 +128,14 @@ export const AddressMapPreview = ({
             <Attribution>
                 © OpenStreetMap contributors · OpenFreeMap
             </Attribution>
+            {mapState === "error" && (
+                <Text
+                    accessibilityLiveRegion="polite"
+                    style={{ color: theme.colors.redSurface, fontSize: 12, marginTop: 4 }}
+                >
+                    {actionErrorMessage("carregar o mapa")}
+                </Text>
+            )}
         </View>
     );
 };

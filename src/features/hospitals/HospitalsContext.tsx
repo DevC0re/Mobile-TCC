@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { listarHospitais } from "../../services/hospitalService";
-import { getApiErrorMessage } from "../../services/apiError";
+import { actionErrorMessage } from "../../utils/actionErrorMessage";
 import type { HospitalInfo } from "../medupDemo/data";
 import { useMedupDemo } from "../medupDemo/DemoContext";
 
@@ -48,13 +48,13 @@ export function HospitalsProvider({ children }: { children: React.ReactNode }) {
       if (!controller.signal.aborted) {
         setRequestState({ userId, hospitals: data, loading: false, error: "" });
       }
-    } catch (error) {
+    } catch {
       if (!controller.signal.aborted) {
         setRequestState({
           userId,
           hospitals: emptyHospitals,
           loading: false,
-          error: getApiErrorMessage(error),
+          error: actionErrorMessage("carregar os hospitais"),
         });
       }
     } finally {

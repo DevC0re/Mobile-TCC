@@ -24,8 +24,19 @@ export const HomePage = () => {
 							placement={isInitialLoad ? "screen" : "section"}
 						/>
 					)}
-					{!!error && <Text onPress={() => void refresh()}>{error} Toque para tentar novamente.</Text>}
-					{!loading && !error && hospitals.length === 0 && <Text>Nenhum hospital cadastrado no servidor.</Text>}
+					{!!error && (
+						<Text>
+							{error}{" "}
+							<Text
+								accessibilityRole="button"
+								onPress={() => void refresh()}
+								style={{ textDecorationLine: "underline" }}
+							>
+								Atualizar lista
+							</Text>
+						</Text>
+					)}
+					{!loading && !error && hospitals.length === 0 && <Text>Nenhum hospital cadastrado.</Text>}
 					{hospitals.length > 0 && (
 						<>
 							<SectionScrollhorizontal />
