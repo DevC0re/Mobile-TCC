@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Alert } from "react-native";
 import { Button } from "../../components/button";
 import { CardHospital } from "../../components/cardHospital";
+import { LoadingIndicator } from "../../components/loadingIndicator";
 import { ScreenLayout } from "../../components/medupFlow/ScreenLayout";
 import { StarRating } from "../../components/medupFlow/StarRating";
 import { BodyText, Subheading, WhiteCard } from "../../components/medupFlow/style";
@@ -18,14 +19,18 @@ const emptyScores: RatingScores = { Atendimento: 0, Estrutura: 0, Limpeza: 0, Or
 export const HospitalRatingPage = () => {
   const { params } = useRoute<RouteProp<NavigationType, "HospitalRating">>();
   const navigation = useNavigation<Nav>();
-  const { findHospital } = useHospitals();
+  const { findHospital, loading } = useHospitals();
   const hospital = findHospital(params.hospitalId);
   const [overall, setOverall] = useState(0);
   const [scores, setScores] = useState<RatingScores>(emptyScores);
   const updateScore = (criterion: Criterion, value: number) =>
     setScores((previous) => ({ ...previous, [criterion]: value }));
 
-  if (!hospital) return <ScreenLayout title="Avaliar hospital"><BodyText>Hospital não encontrado.</BodyText></ScreenLayout>;
+  if (!hospital) return (
+    <ScreenLayout title="Avaliar hospital">
+      {loading ? <LoadingIndicator label="Carregando hospital" placement="screen" /> : <BodyText>Hospital não encontrado.</BodyText>}
+    </ScreenLayout>
+  );
   const continueReview = () => {
     if (!overall || CRITERIA.some((criterion) => scores[criterion] === 0)) {
       Alert.alert("Avaliação incompleta", "Escolha uma nota geral e uma nota para cada critério.");

@@ -4,11 +4,12 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { ChevronRight, Plus, X } from "lucide-react-native";
 import { Alert, Modal, Pressable, ScrollView, View } from "react-native";
 import { Button } from "../../components/button";
+import { LoadingIndicator } from "../../components/loadingIndicator";
 import { InsuranceCard, InsuranceNotice } from "../../components/medupFlow/InsuranceWidgets";
 import { ScreenLayout } from "../../components/medupFlow/ScreenLayout";
 import { BodyText, CaptionText, Heading, SectionSpace, Subheading } from "../../components/medupFlow/style";
 import { useMedupDemo } from "../../features/medupDemo/DemoContext";
-import { getInsurance, INSURANCE_OPTIONS, type InsuranceId } from "../../features/medupDemo/data";
+import type { InsuranceId } from "../../features/medupDemo/data";
 import { theme } from "../../style/theme";
 import type { NavigationType } from "../../types/navigationType";
 import { BottomSheet, HeaderRow, IconPressable, SearchBox, SheetRow } from "./style";
@@ -17,23 +18,32 @@ type Nav = NativeStackNavigationProp<NavigationType>;
 
 export const InsurancePlansPage = () => {
   const navigation = useNavigation<Nav>();
-  const { insurances, addInsurance, removeInsurance, plans } = useMedupDemo();
+  const { insurances, addInsurance, removeInsurance, plans, loadingPreferences, loadingPlans } = useMedupDemo();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [savingInsurance, setSavingInsurance] = useState(false);
   const options = useMemo(() => plans.filter((option) =>
     option.name.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR"))), [query, plans]);
 
-  const selectInsurance = (id: InsuranceId) => {
-    addInsurance(id);
+  const selectInsurance = async (id: InsuranceId) => {
+    if (savingInsurance) return;
+    setSavingInsurance(true);
     setOpen(false);
     setQuery("");
+    try {
+      await addInsurance(id);
+    } finally {
+      setSavingInsurance(false);
+    }
   };
   const confirmRemove = (id: InsuranceId) => {
+    if (savingInsurance) return;
     Alert.alert("Remover convênio?", `Deseja remover ${(plans.find(p => p.id === id)?.name ?? "Convênio")} dos seus convênios?`, [
       { text: "Cancelar", style: "cancel" },
       { text: "Remover", style: "destructive", onPress: () => removeInsurance(id) },
     ]);
   };
+  const loadingSavedInsurance = loadingPreferences || (loadingPlans && insurances.length > 0);
 
   return (
     <>
@@ -41,7 +51,8 @@ export const InsurancePlansPage = () => {
         <CaptionText>Seu convênio principal é salvo na conta. Selecionar outro substitui o anterior.</CaptionText>
         <InsuranceNotice />
         <SectionSpace>
-          {insurances.map((id) => (
+          {loadingSavedInsurance && <LoadingIndicator label="Carregando convênio cadastrado" />}
+          {!loadingSavedInsurance && insurances.map((id) => (
             <InsuranceCard
               key={id}
               name={(plans.find(p => p.id === id)?.name ?? "Convênio")}
@@ -49,9 +60,9 @@ export const InsurancePlansPage = () => {
               onEdit={() => confirmRemove(id)}
             />
           ))}
-          {insurances.length === 0 && <BodyText>Você ainda não cadastrou nenhum convênio.</BodyText>}
+          {!loadingSavedInsurance && insurances.length === 0 && <BodyText>Você ainda não cadastrou nenhum convênio.</BodyText>}
         </SectionSpace>
-        <Button title="Adicionar convênio" outlined icon={Plus} onPress={() => setOpen(true)} />
+        <Button title="Adicionar convênio" outlined icon={Plus} loading={savingInsurance} onPress={() => setOpen(true)} />
       </ScreenLayout>
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
@@ -77,13 +88,14 @@ export const InsurancePlansPage = () => {
               autoCapitalize="none"
             />
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-              {options.map((option) => (
+              {loadingPlans && <LoadingIndicator label="Carregando convênios" />}
+              {!loadingPlans && options.map((option) => (
                 <SheetRow key={option.id} onPress={() => selectInsurance(option.id)}>
                   <Subheading>{option.name}</Subheading>
                   <ChevronRight size={20} color={theme.colors.navy} />
                 </SheetRow>
               ))}
-              {options.length === 0 && <BodyText>Nenhum convênio encontrado.</BodyText>}
+              {!loadingPlans && options.length === 0 && <BodyText>Nenhum convênio encontrado.</BodyText>}
             </ScrollView>
           </BottomSheet>
         </View>

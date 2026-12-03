@@ -1,4 +1,5 @@
 import { Camera, UserRound } from "lucide-react-native";
+import { LoadingIndicator } from "../loadingIndicator";
 import {
   Container,
   ProfileImageContainer,
@@ -11,9 +12,10 @@ interface EditProfilePhotoProps {
   image?: string | null;
   onPress?: () => void;
   disabled?: boolean;
+  loading?: boolean;
 }
 
-export const EditProfilePhoto = ({ image, onPress, disabled }: EditProfilePhotoProps) => {
+export const EditProfilePhoto = ({ image, onPress, disabled, loading = false }: EditProfilePhotoProps) => {
   return (
     <Container>
       <ProfileImageContainer>
@@ -21,12 +23,13 @@ export const EditProfilePhoto = ({ image, onPress, disabled }: EditProfilePhotoP
       </ProfileImageContainer>
       <ChangePhotoButton
         onPress={onPress}
-        disabled={disabled}
+        disabled={disabled || loading}
         accessibilityRole="button"
         accessibilityLabel="Alterar foto do perfil"
+        accessibilityState={{ busy: loading, disabled: disabled || loading }}
       >
-        <Camera size={22} />
-        <ChangePhotoText>{disabled ? "Salvando foto..." : "Alterar foto"}</ChangePhotoText>
+        {loading ? <LoadingIndicator label="Salvando foto do perfil" placement="inline" /> : <Camera size={22} />}
+        <ChangePhotoText>Alterar foto</ChangePhotoText>
       </ChangePhotoButton>
     </Container>
   );

@@ -7,13 +7,14 @@ import {
 	useFonts,
 } from "@expo-google-fonts/poppins";
 
+import { LoadingIndicator } from "./components/loadingIndicator";
 import { Routes } from "./navigation";
 import { DemoProvider } from "./features/medupDemo/DemoContext";
 import { AuthProvider } from "./features/auth/AuthContext";
 import { HospitalsProvider } from "./features/hospitals/HospitalsContext";
 
 export default function App() {
-	const [fontsLoaded] = useFonts({
+	const [fontsLoaded, fontError] = useFonts({
 		Poppins_700Bold,
 		Poppins_400Regular,
 		Poppins_500Medium,
@@ -21,8 +22,8 @@ export default function App() {
 		Poppins_800ExtraBold,
 	});
 
-	if (!fontsLoaded) {
-		return null;
+	if (!fontsLoaded && !fontError) {
+		return <LoadingIndicator label="Abrindo o MedUp" placement="screen" />;
 	}
 
 	return (

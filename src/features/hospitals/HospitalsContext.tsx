@@ -12,46 +12,63 @@ type Context = {
   refresh: () => Promise<void>;
   findHospital: (id: string) => HospitalInfo | undefined;
 };
+type HospitalRequest = {
+  userId: string;
+  hospitals: HospitalInfo[];
+  loading: boolean;
+  error: string;
+};
+
 const HospitalsContext = createContext<Context | null>(null);
+const emptyHospitals: HospitalInfo[] = [];
+
 export function HospitalsProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const userId = user?.id;
   const { plans } = useMedupDemo();
-  const [hospitalList, setHospitalList] = useState<HospitalInfo[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [requestState, setRequestState] = useState<HospitalRequest>();
   const request = useRef<AbortController | null>(null);
+  const current = requestState?.userId === userId ? requestState : undefined;
+  const hospitalList = current?.hospitals ?? emptyHospitals;
+  const loading = Boolean(userId) && (current?.loading ?? true);
 
   const refresh = useCallback(async () => {
     if (!userId) return;
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
-    setLoading(true);
-    setError("");
+    setRequestState((previous) => ({
+      userId,
+      hospitals: previous?.userId === userId ? previous.hospitals : emptyHospitals,
+      loading: true,
+      error: "",
+    }));
     try {
       const data = await listarHospitais(controller.signal);
-      if (!controller.signal.aborted) setHospitalList(data);
+      if (!controller.signal.aborted) {
+        setRequestState({ userId, hospitals: data, loading: false, error: "" });
+      }
     } catch (error) {
       if (!controller.signal.aborted) {
-        setHospitalList([]);
-        setError(getApiErrorMessage(error));
+        setRequestState({
+          userId,
+          hospitals: emptyHospitals,
+          loading: false,
+          error: getApiErrorMessage(error),
+        });
       }
     } finally {
       if (!controller.signal.aborted) {
         request.current = null;
-        setLoading(false);
       }
     }
   }, [userId]);
 
   useEffect(() => {
-    setHospitalList([]);
     if (userId) {
       void refresh();
     } else {
-      setLoading(false);
-      setError("");
+      setRequestState(undefined);
     }
     return () => request.current?.abort();
   }, [refresh, userId]);
@@ -74,7 +91,7 @@ export function HospitalsProvider({ children }: { children: React.ReactNode }) {
   }, [hospitalList, plans]);
 
   return <HospitalsContext.Provider value={{
-    hospitals, loading, error, refresh,
+    hospitals, loading, error: current?.error ?? "", refresh,
     findHospital: (id) => hospitals.find((hospital) => hospital.id === id),
   }}>{children}</HospitalsContext.Provider>;
 }

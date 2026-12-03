@@ -36,6 +36,7 @@ export const PasswordRecovery = () => {
 
 	const [busy, setBusy] = useState(false);
 	const handleRecoverAccount = async () => {
+		if (busy) return;
 		if (!email.trim()) {
 			setError(true);
 			setEmailError("Preencha os campos");
@@ -79,7 +80,7 @@ export const PasswordRecovery = () => {
 				<ButtonSectionAuth>
 					<ButtonAuth
 						text={"Enviar instrução de redefinição"}
-						disabled={busy}
+						loading={busy}
 						onPress={handleRecoverAccount}
 					/>
 				</ButtonSectionAuth>

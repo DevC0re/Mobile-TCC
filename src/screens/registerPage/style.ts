@@ -1,4 +1,4 @@
-import { Text, View } from "react-native";
+import { KeyboardAvoidingView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import styled from "styled-components/native";
 import { theme } from "../../style/theme";
@@ -10,6 +10,10 @@ interface ResponsiveProps {
 
 export const Main = styled(SafeAreaView)`
     background-color: ${theme.colors.skyBlue};
+    flex: 1;
+`;
+
+export const KeyboardContainer = styled(KeyboardAvoidingView)`
     flex: 1;
 `;
 

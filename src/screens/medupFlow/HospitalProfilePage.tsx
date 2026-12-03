@@ -1,8 +1,10 @@
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Heart, Info, Plus, ShieldPlus, Star, Syringe } from "lucide-react-native";
+import { useState } from "react";
 import { Alert, Linking } from "react-native";
 import { Button } from "../../components/button";
+import { LoadingIndicator } from "../../components/loadingIndicator";
 import { ScreenLayout } from "../../components/medupFlow/ScreenLayout";
 import {
   BodyText, CardRow, FlexContent, Heading, SectionSpace,
@@ -20,14 +22,30 @@ type Nav = NativeStackNavigationProp<NavigationType>;
 export const HospitalProfilePage = () => {
   const { params } = useRoute<RouteProp<NavigationType, "HospitalProfile">>();
   const navigation = useNavigation<Nav>();
-  const { reviews: allReviews } = useMedupDemo();
-  const { findHospital } = useHospitals();
+  const { reviews, favorites, toggleFavorite, loadingPreferences, loadingPlans, loadingReviews } = useMedupDemo();
+  const { findHospital, loading: loadingHospital } = useHospitals();
   const found = findHospital(params.hospitalId);
-  const hospital = found ? getHospitalWithReviews(found, allReviews) : undefined;
-  const { favorites, toggleFavorite } = useMedupDemo();
-  const favorite = hospital ? favorites.includes(hospital.id) : false;
+  const hospital = found ? getHospitalWithReviews(found, reviews) : undefined;
+  const [savingFavorite, setSavingFavorite] = useState(false);
 
-  if (!hospital) return <ScreenLayout title="Perfil do hospital"><BodyText>Hospital não encontrado. Atualize a lista na Home.</BodyText></ScreenLayout>;
+  if (!hospital) return (
+    <ScreenLayout title="Perfil do hospital">
+      {loadingHospital
+        ? <LoadingIndicator label="Carregando hospital" placement="screen" />
+        : <BodyText>Hospital não encontrado. Atualize a lista na Home.</BodyText>}
+    </ScreenLayout>
+  );
+  const favorite = favorites.includes(hospital.id);
+
+  const changeFavorite = async () => {
+    if (loadingPreferences || savingFavorite) return;
+    setSavingFavorite(true);
+    try {
+      await toggleFavorite(hospital.id);
+    } finally {
+      setSavingFavorite(false);
+    }
+  };
 
   const openDirections = async () => {
     const query = encodeURIComponent(`${hospital.name}, ${hospital.city}`);
@@ -57,19 +75,29 @@ export const HospitalProfilePage = () => {
         <HeaderRow>
           <Heading numberOfLines={2} style={{ flex: 1 }}>{hospital.name}</Heading>
           <IconPressable
-            onPress={() => toggleFavorite(hospital.id)}
+            onPress={changeFavorite}
+            disabled={loadingPreferences || savingFavorite}
             accessibilityRole="button"
             accessibilityLabel={favorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+            accessibilityState={{ busy: loadingPreferences || savingFavorite, disabled: loadingPreferences || savingFavorite }}
           >
-            <Heart size={24} color={favorite ? "#C63040" : theme.colors.navy} fill={favorite ? "#C63040" : "none"} />
+            {loadingPreferences || savingFavorite ? (
+              <LoadingIndicator label={savingFavorite ? "Salvando favorito" : "Carregando favoritos"} placement="inline" />
+            ) : (
+              <Heart size={24} color={favorite ? "#C63040" : theme.colors.navy} fill={favorite ? "#C63040" : "none"} />
+            )}
           </IconPressable>
         </HeaderRow>
         <IconPressable
           style={{ alignSelf: "flex-start", minHeight: 30, flexDirection: "row", gap: 5 }}
           onPress={() => navigation.navigate("HospitalReviews", { hospitalId: hospital.id })}
         >
-          <Star size={15} color={theme.colors.navy} fill={theme.colors.navy} />
-          <Subheading>{hospital.reviewCount ? `${hospital.rating.toFixed(1).replace(".", ",")} (${hospital.reviewCount} avaliações)` : "Avaliações indisponíveis"}</Subheading>
+          {loadingReviews ? <LoadingIndicator label="Carregando avaliações" placement="inline" /> : (
+            <>
+              <Star size={15} color={theme.colors.navy} fill={theme.colors.navy} />
+              <Subheading>{hospital.reviewCount ? `${hospital.rating.toFixed(1).replace(".", ",")} (${hospital.reviewCount} avaliações)` : "Avaliações indisponíveis"}</Subheading>
+            </>
+          )}
         </IconPressable>
         <SmallButtonRow>
           <SoftButton onPress={openDirections}><SoftButtonText>Como chegar</SoftButtonText></SoftButton>
@@ -101,7 +129,9 @@ export const HospitalProfilePage = () => {
           <ShieldPlus size={23} color={theme.colors.teal} />
           <FlexContent>
             <Subheading>Convênios aceitos</Subheading>
-            <BodyText>{hospital.insurances.length ? hospital.insurances.join(", ") : "Não informados pelo servidor."}</BodyText>
+            {loadingPlans ? <LoadingIndicator label="Carregando convênios aceitos" /> : (
+              <BodyText>{hospital.insurances.length ? hospital.insurances.join(", ") : "Não informados pelo servidor."}</BodyText>
+            )}
           </FlexContent>
         </CardRow>
       </WhiteCard>

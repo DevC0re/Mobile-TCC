@@ -4,6 +4,7 @@ import { useAuth } from "../../features/auth/AuthContext";
 import { useState } from "react";
 import { Modal, Pressable, View } from "react-native";
 import { Trash2, X } from "lucide-react-native";
+import { LoadingIndicator } from "../../components/loadingIndicator";
 import { ScreenLayout } from "../../components/medupFlow/ScreenLayout";
 import { HospitalMiniCard } from "../../components/medupFlow/HospitalMiniCard";
 import { StarRating } from "../../components/medupFlow/StarRating";
@@ -11,6 +12,7 @@ import { BodyText, CaptionText, CardRow, SoftButton, SoftButtonText, Subheading,
 import { useMedupDemo } from "../../features/medupDemo/DemoContext";
 import { getHospitalWithReviews } from "../../features/medupDemo/data";
 import { useHospitals } from "../../features/hospitals/HospitalsContext";
+import { theme } from "../../style/theme";
 import type { NavigationType } from "../../types/navigationType";
 import { DeleteReviewButton, DeleteReviewText, ReviewPhoto } from "./style";
 
@@ -20,34 +22,42 @@ export const ReviewDetailsPage = () => {
   const { params } = useRoute<RouteProp<NavigationType, "ReviewDetails">>();
   const navigation = useNavigation<Nav>();
   const { user } = useAuth();
-  const { reviews, role, removeReview } = useMedupDemo();
-  const { findHospital } = useHospitals();
+  const { reviews, role, removeReview, loadingReviews } = useMedupDemo();
+  const { findHospital, loading: loadingHospital } = useHospitals();
   const [confirming, setConfirming] = useState(false);
-  const [photoFailed, setPhotoFailed] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const review = reviews.find((item) => item.id === params.reviewId);
 
-  if (!review) return (
+  if (loadingReviews || !review) return (
     <ScreenLayout title="Detalhes da avaliação">
-      <WhiteCard><Subheading>Avaliação indisponível</Subheading>
-        <BodyText>Esta avaliação foi excluída ou não está mais disponível.</BodyText>
-      </WhiteCard>
+      {loadingReviews ? <LoadingIndicator label="Carregando avaliação" placement="screen" /> : (
+        <WhiteCard><Subheading>Avaliação indisponível</Subheading>
+          <BodyText>Esta avaliação foi excluída ou não está mais disponível.</BodyText>
+        </WhiteCard>
+      )}
     </ScreenLayout>
   );
 
   const found = findHospital(review.hospitalId);
-  if (!found) return <ScreenLayout title="Detalhes da avaliação"><BodyText>Hospital não encontrado.</BodyText></ScreenLayout>;
-  const hospital = getHospitalWithReviews(found, reviews);
-  const photo = review.photoUri ? { uri: review.photoUri } : review.photo;
+  const hospital = found ? getHospitalWithReviews(found, reviews) : undefined;
   const confirmDelete = async () => {
-    if (!(await removeReview(review.id))) { setConfirming(false); return; }
-    setConfirming(false);
-    navigation.goBack();
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      if (await removeReview(review.id)) navigation.goBack();
+    } finally {
+      setConfirming(false);
+      setDeleting(false);
+    }
   };
 
   return (
     <ScreenLayout title="Detalhes da avaliação">
-      <HospitalMiniCard hospital={hospital}
-        onPress={() => navigation.navigate("HospitalProfile", { hospitalId: hospital.id })} />
+      {hospital && <HospitalMiniCard hospital={hospital}
+        onPress={() => navigation.navigate("HospitalProfile", { hospitalId: hospital.id })} />}
+      {!hospital && (loadingHospital
+        ? <LoadingIndicator label="Carregando hospital" />
+        : <BodyText>Hospital não encontrado.</BodyText>)}
       <WhiteCard>
         <View><Subheading>{review.author}</Subheading><CaptionText>{review.date}</CaptionText></View>
         <CardRow style={{ flexWrap: "wrap" }}>
@@ -61,7 +71,7 @@ export const ReviewDetailsPage = () => {
         {review.photos?.length ? review.photos.map((uri,i) => <ReviewPhoto key={i} source={{uri}} resizeMode="cover" accessibilityLabel={`Foto ${i+1} enviada por ${review.author}`} />) : <BodyText>Esta avaliação não possui fotos.</BodyText>}
       </WhiteCard>
       {(role === "ADMIN" || review.authorId === user?.id) && <>
-        <DeleteReviewButton onPress={() => setConfirming(true)} accessibilityRole="button" accessibilityLabel="Excluir avaliação">
+        <DeleteReviewButton disabled={deleting} onPress={() => setConfirming(true)} accessibilityRole="button" accessibilityLabel="Excluir avaliação">
           <Trash2 size={18} color="#D52232" /><DeleteReviewText>Excluir avaliação</DeleteReviewText>
         </DeleteReviewButton>
         <Modal visible={confirming} transparent animationType="fade" onRequestClose={() => setConfirming(false)}>
@@ -73,7 +83,17 @@ export const ReviewDetailsPage = () => {
               </CardRow>
               <BodyText>A avaliação de {review.author} será excluída do servidor. Essa ação não pode ser desfeita.</BodyText>
               <SoftButton style={{ flex: 0 }} onPress={() => setConfirming(false)} accessibilityRole="button"><SoftButtonText>Cancelar</SoftButtonText></SoftButton>
-              <DeleteReviewButton onPress={confirmDelete} accessibilityRole="button"><DeleteReviewText>Confirmar exclusão</DeleteReviewText></DeleteReviewButton>
+              <DeleteReviewButton
+                disabled={deleting}
+                onPress={confirmDelete}
+                accessibilityRole="button"
+                accessibilityLabel={deleting ? "Excluindo avaliação" : "Confirmar exclusão"}
+                accessibilityState={{ busy: deleting, disabled: deleting }}
+              >
+                {deleting ? <LoadingIndicator label="Excluindo avaliação" placement="inline" color={theme.colors.redErro} /> : (
+                  <DeleteReviewText>Confirmar exclusão</DeleteReviewText>
+                )}
+              </DeleteReviewButton>
             </WhiteCard>
           </View>
         </Modal>

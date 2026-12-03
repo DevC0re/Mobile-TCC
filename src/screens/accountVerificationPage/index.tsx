@@ -6,6 +6,7 @@ import { ButtonAuth } from "../../components/auth/authButton";
 import { Headerauth } from "../../components/auth/authheader";
 import { Input } from "../../components/auth/authInput";
 import { MessageErro } from "../../components/erroMsg";
+import { LoadingIndicator } from "../../components/loadingIndicator";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { confirmarEmail, reenviarCodigo } from "../../services/usuarioService";
 import { getApiErrorMessage } from "../../services/apiError";
@@ -24,7 +25,7 @@ export const VerificationPage = () => {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [seconds, setSeconds] = useState(60);
-  const [loading, setLoading] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"verify" | "resend" | null>(null);
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -33,30 +34,35 @@ export const VerificationPage = () => {
   }, [seconds]);
 
   const resend = async () => {
-    if (seconds > 0 || loading) return;
-    setLoading(true);
+    if (seconds > 0 || pendingAction) return;
+    setPendingAction("resend");
     setError("");
     try {
       await reenviarCodigo(email);
       setSeconds(60);
     } catch (err) {
       setError(getApiErrorMessage(err, "Não foi possível reenviar o código."));
-    } finally { setLoading(false); }
+    } finally {
+      setPendingAction(null);
+    }
   };
 
   const verify = async () => {
+    if (pendingAction) return;
     if (!/^\d{6}$/.test(code.trim())) {
       setError("Digite os 6 dígitos recebidos por e-mail.");
       return;
     }
-    setLoading(true);
+    setPendingAction("verify");
     setError("");
     try {
       await confirmarEmail(email, code.trim());
       navigation.reset({ index: 0, routes: [{ name: "Login" }] });
     } catch (err) {
       setError(getApiErrorMessage(err, "Código incorreto ou expirado."));
-    } finally { setLoading(false); }
+    } finally {
+      setPendingAction(null);
+    }
   };
 
   return (
@@ -77,13 +83,22 @@ export const VerificationPage = () => {
           </View>
           <SendcodeContent>
             <SendcodeText>
-              Não recebeu o código? <SendcodeLink onPress={resend} disabled={seconds > 0 || loading}>Reenviar código</SendcodeLink>
+              Não recebeu o código? <SendcodeLink onPress={resend} disabled={seconds > 0 || pendingAction !== null}>Reenviar código</SendcodeLink>
             </SendcodeText>
-            <SendcodeText>{seconds > 0 ? `Reenviar código em 00:${String(seconds).padStart(2, "0")}` : "Você já pode reenviar o código."}</SendcodeText>
+            {pendingAction === "resend" ? (
+              <LoadingIndicator label="Reenviando código" placement="inline" />
+            ) : (
+              <SendcodeText>{seconds > 0 ? `Reenviar código em 00:${String(seconds).padStart(2, "0")}` : "Você já pode reenviar o código."}</SendcodeText>
+            )}
           </SendcodeContent>
         </ContentWrapper>
         <ButtonSectionAuth>
-          <ButtonAuth text={loading ? "Verificando..." : "Verifique a conta"} disabled={loading} onPress={verify} />
+          <ButtonAuth
+            text="Verifique a conta"
+            disabled={pendingAction === "resend"}
+            loading={pendingAction === "verify"}
+            onPress={verify}
+          />
         </ButtonSectionAuth>
       </ConteinerAuth>
     </Main>

@@ -1,7 +1,7 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useRef, useState } from "react";
-import { type LayoutChangeEvent, Platform, type ScrollView, TextInput, View } from "react-native";
+import { useState } from "react";
+import { Platform, View } from "react-native";
 import { criarUsuario } from "../../services/usuarioService";
 import { getApiErrorMessage } from "../../services/apiError";
 import { ButtonAuth } from "../../components/auth/authButton";
@@ -17,6 +17,7 @@ import {
 	Conteiner,
 	ContentWrapper,
 	FormConteiner,
+	KeyboardContainer,
 	Main,
 	RegisterForm,
 	TextHighlight,
@@ -41,20 +42,6 @@ interface FormTypeError {
 
 export const RegisterPage = () => {
 	const { isSmall, isTablet } = useBreakpoint();
-	const scrollRef = useRef<ScrollView>(null);
-	const scrollHeight = useRef(0);
-
-	const handleScrollLayout = ({ nativeEvent }: LayoutChangeEvent) => {
-		const { height } = nativeEvent.layout;
-		const previousHeight = scrollHeight.current;
-		scrollHeight.current = height;
-		if (height >= previousHeight) return;
-
-		const focusedInput = TextInput.State.currentlyFocusedInput();
-		if (focusedInput) {
-			scrollRef.current?.scrollResponderScrollNativeHandleToKeyboard(focusedInput, 16, true);
-		}
-	};
 
 	const navigation = useNavigation<NavigationProps>();
 
@@ -85,7 +72,7 @@ export const RegisterPage = () => {
 	const [loading, setLoading] = useState(false);
 
 	const handleCreateuser = async () => {
-		setLoading(true);
+		if (loading) return;
 
 		let hasErrors = false;
 
@@ -156,135 +143,134 @@ export const RegisterPage = () => {
 			setErrors((erro) => ({ ...erro, confirmPassword: false }));
 		}
 
-		if (!hasErrors) {
-			const user = {
-				name: formData.name,
-				email: formData.email,
-				password: formData.password,
-			};
-      try {
-        await criarUsuario(user);
-        navigation.navigate("VerifyAccount", { email: user.email.trim().toLowerCase() });
-      } catch (error) {
-        setErrors((previous) => ({ ...previous, email: true }));
-        setEformData((previous) => ({ ...previous, email: getApiErrorMessage(error, "Cadastro não realizado.") }));
-      }
+		if (hasErrors) return;
+
+		const user = {
+			name: formData.name,
+			email: formData.email,
+			password: formData.password,
+		};
+		setLoading(true);
+		try {
+			await criarUsuario(user);
+			navigation.navigate("VerifyAccount", { email: user.email.trim().toLowerCase() });
+		} catch (error) {
+			setErrors((previous) => ({ ...previous, email: true }));
+			setEformData((previous) => ({ ...previous, email: getApiErrorMessage(error, "Cadastro não realizado.") }));
+		} finally {
+			setLoading(false);
 		}
-		setLoading(false);
 	};
 	return (
 		<Main>
-			<Scroll
-				ref={scrollRef}
-				automaticallyAdjustKeyboardInsets
-				keyboardShouldPersistTaps="handled"
-				onLayout={Platform.OS === "android" ? handleScrollLayout : undefined}
-			>
-				<Conteiner isSmall={isSmall} isTablet={isTablet}>
-					<ContentWrapper>
-						<Headerauth />
+			<KeyboardContainer behavior="padding" enabled={Platform.OS === "android"}>
+				<Scroll automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
+					<Conteiner isSmall={isSmall} isTablet={isTablet}>
+						<ContentWrapper>
+							<Headerauth />
 
-						<RegisterForm isSmall={isSmall}>
-							<Title
-								isSmall={isSmall}
-								isTablet={isTablet}
-								maxFontSizeMultiplier={1.5}
-							>
-								Registro
-							</Title>
+							<RegisterForm isSmall={isSmall}>
+								<Title
+									isSmall={isSmall}
+									isTablet={isTablet}
+									maxFontSizeMultiplier={1.5}
+								>
+									Registro
+								</Title>
 
-							<FormConteiner isTablet={isTablet}>
-								<Input
-									label={"Nome:"}
-									textplace={"Digite o texto aqui"}
-									value={formData.name}
-									onChangeText={(text) =>
-										setFormData((prevState) => ({ ...prevState, name: text }))
-									}
-									error={errors.name}
-								/>
-								{errors.name && <MessageErro errorText={eformData.name} />}
+								<FormConteiner isTablet={isTablet}>
+									<Input
+										label={"Nome:"}
+										textplace={"Digite o texto aqui"}
+										value={formData.name}
+										onChangeText={(text) =>
+											setFormData((prevState) => ({ ...prevState, name: text }))
+										}
+										error={errors.name}
+									/>
+									{errors.name && <MessageErro errorText={eformData.name} />}
 
-								<Input
-									label={"Email:"}
-									textplace={"Digite o email"}
-									autocapitalize={"none"}
-									value={formData.email}
-									onChangeText={(text) =>
-										setFormData((prevState) => ({ ...prevState, email: text }))
-									}
-									error={errors.email}
-								/>
-								{errors.email && <MessageErro errorText={eformData.email} />}
+									<Input
+										label={"Email:"}
+										textplace={"Digite o email"}
+										autocapitalize={"none"}
+										value={formData.email}
+										onChangeText={(text) =>
+											setFormData((prevState) => ({ ...prevState, email: text }))
+										}
+										error={errors.email}
+									/>
+									{errors.email && <MessageErro errorText={eformData.email} />}
 
-								<Input
-									label={"Senha:"}
-									textplace={" Senha de 8 a 16 caracteres."}
-									password
-									autocapitalize={"none"}
-									value={formData.password}
-									onChangeText={(text) =>
-										setFormData((prevState) => ({
-											...prevState,
-											password: text,
-										}))
-									}
-									error={errors.password}
-								/>
-								{errors.password && (
-									<MessageErro errorText={eformData.password} />
-								)}
+									<Input
+										label={"Senha:"}
+										textplace={" Senha de 8 a 16 caracteres."}
+										password
+										autocapitalize={"none"}
+										value={formData.password}
+										onChangeText={(text) =>
+											setFormData((prevState) => ({
+												...prevState,
+												password: text,
+											}))
+										}
+										error={errors.password}
+									/>
+									{errors.password && (
+										<MessageErro errorText={eformData.password} />
+									)}
 
-								<Input
-									label={"Confirme sua senha:"}
-									textplace={"Confirme sua senha"}
-									password
-									autocapitalize={"none"}
-									value={formData.confirmPassword}
-									onChangeText={(text) =>
-										setFormData((prevState) => ({
-											...prevState,
-											confirmPassword: text,
-										}))
-									}
-									error={errors.confirmPassword}
-								/>
-								{errors.confirmPassword && (
-									<MessageErro errorText={eformData.confirmPassword} />
-								)}
-							</FormConteiner>
-						</RegisterForm>
-					</ContentWrapper>
+									<Input
+										label={"Confirme sua senha:"}
+										textplace={"Confirme sua senha"}
+										password
+										autocapitalize={"none"}
+										value={formData.confirmPassword}
+										onChangeText={(text) =>
+											setFormData((prevState) => ({
+												...prevState,
+												confirmPassword: text,
+											}))
+										}
+										error={errors.confirmPassword}
+									/>
+									{errors.confirmPassword && (
+										<MessageErro errorText={eformData.confirmPassword} />
+									)}
+								</FormConteiner>
+							</RegisterForm>
+						</ContentWrapper>
 
-					<ButtonSection isTablet={isTablet}>
-						<ButtonAuth
-							onPress={handleCreateuser}
-							text={"Criar nova conta"}
-							disabled={loading}
-						/>
+						<ButtonSection isTablet={isTablet}>
+							<ButtonAuth
+								onPress={handleCreateuser}
+								text={"Criar nova conta"}
+								loading={loading}
+							/>
 
-						<View>
-							<TextPrivacidade isSmall={isSmall}>
-								Já tem uma conta??{" "}
-								<TextHighlight onPress={handleGoLoginPage} isSmall={isSmall}>
-									Entrar
-								</TextHighlight>
-							</TextPrivacidade>
-							<TextPrivacidade isSmall={isSmall}>
-								Ao continuar, você concorda com nossos{" "}
-								<TextHighlight isSmall={isSmall}>
-									Termos de Serviço
-								</TextHighlight>{" "}
-								e{" "}
-								<TextHighlight isSmall={isSmall}>
-									Política de Privacidade
-								</TextHighlight>
-								.
-							</TextPrivacidade>
-						</View>
-					</ButtonSection>
-				</Conteiner>
-			</Scroll>
+							<View>
+								<TextPrivacidade isSmall={isSmall}>
+									Já tem uma conta??{" "}
+									<TextHighlight onPress={handleGoLoginPage} isSmall={isSmall}>
+										Entrar
+									</TextHighlight>
+								</TextPrivacidade>
+								<TextPrivacidade isSmall={isSmall}>
+									Ao continuar, você concorda com nossos{" "}
+									<TextHighlight isSmall={isSmall}>
+										Termos de Serviço
+									</TextHighlight>{" "}
+									e{" "}
+									<TextHighlight isSmall={isSmall}>
+										Política de Privacidade
+									</TextHighlight>
+									.
+								</TextPrivacidade>
+							</View>
+						</ButtonSection>
+					</Conteiner>
+				</Scroll>
+			</KeyboardContainer>
 		</Main>
 	);
 };

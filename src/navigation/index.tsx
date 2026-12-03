@@ -1,5 +1,6 @@
 import { NavigationContainer } from "@react-navigation/native";
 import { useAuth } from "../features/auth/AuthContext";
+import { LoadingIndicator } from "../components/loadingIndicator";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import React from "react";
 import { VerificationPage } from "../screens/accountVerificationPage";
@@ -29,7 +30,9 @@ const Stack = createNativeStackNavigator<NavigationType>();
 
 export const Routes = () => {
   const { user, initializing } = useAuth();
-  if (initializing) return null;
+  if (initializing) {
+    return <LoadingIndicator label="Carregando sua sessão" placement="screen" />;
+  }
 	return (
 		<NavigationContainer>
 			<Stack.Navigator initialRouteName={user ? "HomePage" : "Login"} screenOptions={{ headerShown: false }}>

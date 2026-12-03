@@ -1,5 +1,7 @@
 
+import { View } from "react-native";
 import { AddressField } from "../addressField";
+import { LoadingIndicator } from "../loadingIndicator";
 import type { AddressFormData } from "../../types/addressType";
 
 import {
@@ -46,7 +48,9 @@ export const AddressForm = ({
             />
 
             {cepLoading && (
-                <Feedback>Consultando CEP...</Feedback>
+                <View style={{ alignSelf: "flex-start" }}>
+                    <LoadingIndicator label="Consultando CEP" placement="inline" />
+                </View>
             )}
 
             {!!cepError && (

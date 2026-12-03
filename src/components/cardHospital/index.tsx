@@ -7,6 +7,7 @@ import { useMedupDemo } from "../../features/medupDemo/DemoContext";
 import { getHospitalWithReviews, type HospitalInfo } from "../../features/medupDemo/data";
 import type { NavigationType } from "../../types/navigationType";
 import { InfoTag } from "../infoTag";
+import { LoadingIndicator } from "../loadingIndicator";
 import {
   Hospitaladress,
   HospitalContainer,
@@ -40,7 +41,7 @@ export const CardHospital = ({
   onPress,
 }: HospitalProps) => {
   const navigation = useNavigation<Nav>();
-  const { favorites, toggleFavorite, reviews } = useMedupDemo();
+  const { favorites, toggleFavorite, reviews, loadingPreferences, loadingReviews } = useMedupDemo();
   const { width, isSmall } = useBreakpoint();
   // A imagem deve respeitar o padding interno (16 px de cada lado).
   // Nunca usar width: 100% + aspect-ratio aqui: em alguns layouts nativos,
@@ -85,6 +86,7 @@ export const CardHospital = ({
           {showFavorite && (
             <HospitalFavoriteButton
               favorite={favorite}
+              loading={loadingPreferences}
               onPress={(event) => {
                 event.stopPropagation();
                 toggleFavorite(hospital.id);
@@ -103,12 +105,16 @@ export const CardHospital = ({
         <TagContainer $carousel={highestScore}>
           <InfoTag label={statusText} variant={statusVariant} large={highestScore} />
           <InfoTag label={ownershipText} variant="info" large={highestScore} />
-          <InfoTag
-            label={summary.reviewCount ? summary.rating.toFixed(1).replace(".", ",") : "Sem avaliações"}
-            icon={Star}
-            variant="rating"
-            large={highestScore}
-          />
+          {loadingReviews ? (
+            <LoadingIndicator label="Carregando avaliações" placement="inline" />
+          ) : (
+            <InfoTag
+              label={summary.reviewCount ? summary.rating.toFixed(1).replace(".", ",") : "Sem avaliações"}
+              icon={Star}
+              variant="rating"
+              large={highestScore}
+            />
+          )}
         </TagContainer>
       </HospitalConteinerText>
     </HospitalContainer>
@@ -117,11 +123,15 @@ export const CardHospital = ({
 
 const HospitalFavoriteButton = ({
   favorite,
+  loading,
   onPress,
 }: {
   favorite: boolean;
+  loading: boolean;
   onPress: PressableProps["onPress"];
-}) => (
+}) => loading ? (
+  <LoadingIndicator label="Carregando favoritos" placement="inline" />
+) : (
   <Pressable
     onPress={onPress}
     hitSlop={10}

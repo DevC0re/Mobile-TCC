@@ -19,6 +19,7 @@ import * as Location from "expo-location";
 import { Header } from "../../../components/header";
 import { NavBar } from "../../../components/navBar";
 import { Button } from "../../../components/button";
+import { LoadingIndicator } from "../../../components/loadingIndicator";
 
 import { AddressMapPreview } from
         "../../../components/addressMapPreview";
@@ -92,6 +93,8 @@ export const AddressPageAdd = ({
         useState(false);
 
     const [saving, setSaving] = useState(false);
+    const [loadedAddressId, setLoadedAddressId] = useState<string>();
+    const loadingAddress = Boolean(addressId && loadedAddressId !== addressId);
     const [keyboardVisible, setKeyboardVisible] =
         useState(false);
 
@@ -112,7 +115,11 @@ export const AddressPageAdd = ({
         if (saved.latitude != null && saved.longitude != null) {
           setCoordinates({latitude: saved.latitude, longitude: saved.longitude});
         }
-      }).catch((error) => Alert.alert("Erro ao carregar endereço", getApiErrorMessage(error)));
+      }).catch((error) => {
+        if (mounted) Alert.alert("Erro ao carregar endereço", getApiErrorMessage(error));
+      }).finally(() => {
+        if (mounted) setLoadedAddressId(addressId);
+      });
       return () => { mounted = false; };
     }, [addressId]);
 
@@ -182,7 +189,7 @@ export const AddressPageAdd = ({
     useEffect(() => {
         const cep = onlyDigits(address.cep);
 
-        if (cep.length !== 8) {
+        if (loadingAddress || cep.length !== 8) {
             setCepLoading(false);
             return;
         }
@@ -224,7 +231,7 @@ export const AddressPageAdd = ({
             cancelled = true;
             clearTimeout(timer);
         };
-    }, [address.cep]);
+    }, [address.cep, loadingAddress]);
 
     // 4. Rolar para os campos inferiores
     const handleFieldFocus = (
@@ -241,6 +248,7 @@ export const AddressPageAdd = ({
 
     // 5. Usar a localização atual do usuário
     const useMyLocation = async () => {
+        if (locationLoading) return;
         Keyboard.dismiss();
         setLocationLoading(true);
 
@@ -355,6 +363,7 @@ export const AddressPageAdd = ({
 
     // 6. Validar e enviar o endereço ao backend
     const submit = async () => {
+        if (saving || locationLoading) return;
         Keyboard.dismiss();
 
         const normalized = {
@@ -447,38 +456,39 @@ export const AddressPageAdd = ({
                     keyboardDismissMode="on-drag"
                     showsVerticalScrollIndicator={false}
                 >
-                    <FormTop>
-                        <Hint>
-                            Mantenha seu endereço atualizado.
-                        </Hint>
+                    {loadingAddress ? (
+                        <LoadingIndicator label="Carregando endereço" placement="screen" />
+                    ) : (
+                        <>
+                            <FormTop>
+                                <Hint>Mantenha seu endereço atualizado.</Hint>
 
-                        <AddressMapPreview
-                            coordinates={coordinates}
-                            onUseLocation={useMyLocation}
-                            loading={locationLoading}
-                        />
+                                <AddressMapPreview
+                                    coordinates={coordinates}
+                                    onUseLocation={useMyLocation}
+                                    loading={locationLoading}
+                                />
 
-                        <AddressForm
-                            address={address}
-                            onChange={onChange}
-                            cepLoading={cepLoading}
-                            cepError={cepError}
-                            disabled={saving}
-                            onFieldFocus={handleFieldFocus}
-                        />
-                    </FormTop>
+                                <AddressForm
+                                    address={address}
+                                    onChange={onChange}
+                                    cepLoading={cepLoading}
+                                    cepError={cepError}
+                                    disabled={saving}
+                                    onFieldFocus={handleFieldFocus}
+                                />
+                            </FormTop>
 
-                    <SubmitArea>
-                        <Button
-                            title={
-                                saving
-                                    ? "Salvando..."
-                                    : "Salvar endereço"
-                            }
-                            onPress={submit}
-                            disabled={saving || locationLoading}
-                        />
-                    </SubmitArea>
+                            <SubmitArea>
+                                <Button
+                                    title="Salvar endereço"
+                                    onPress={submit}
+                                    disabled={locationLoading}
+                                    loading={saving}
+                                />
+                            </SubmitArea>
+                        </>
+                    )}
                 </ScrollView>
             </KeyboardAvoidingView>
 

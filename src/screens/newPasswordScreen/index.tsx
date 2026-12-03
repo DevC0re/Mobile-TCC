@@ -100,7 +100,7 @@ export const NewPasswordScreen = () => {
 				<ButtonSectionAuth>
 					<ButtonAuth
 						text={"Redefinir senha"}
-						disabled={busy}
+						loading={busy}
 						onPress={handleResetPassword}
 					/>
 				</ButtonSectionAuth>

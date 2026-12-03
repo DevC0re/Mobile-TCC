@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Keyboard, ScrollView } from "react-native";
 import { Header } from "../../components/header";
 import { InputSearch } from "../../components/input";
+import { LoadingIndicator } from "../../components/loadingIndicator";
 import { NavBar } from "../../components/navBar";
 import { SectionFilter } from "../../components/sectionFilter";
 import { CardHospital } from "../../components/cardHospital";
@@ -84,12 +85,12 @@ export const SearchPage = () => {
           onToggleSpecialty={toggleSpecialty}
         />
 
-        {loading && <BodyText>Carregando hospitais...</BodyText>}
-        {!!error && <BodyText onPress={() => void refresh()}>{error} Toque para tentar novamente.</BodyText>}
         {selectedSpecialties.length > 0 && <FilterHelp>Os hospitais ainda não possuem especialidades vinculadas na resposta da API; esse filtro depende de dados do back-end.</FilterHelp>}
         <ResultsHeader>
           <Subheading>
-            Hospitais encontrados ({filtered.length})
+            {loading && hospitals.length === 0
+              ? "Hospitais encontrados"
+              : `Hospitais encontrados (${filtered.length})`}
           </Subheading>
           {hasActiveFilters && (
             <ClearButton
@@ -101,6 +102,9 @@ export const SearchPage = () => {
             </ClearButton>
           )}
         </ResultsHeader>
+
+        {loading && <LoadingIndicator label="Carregando hospitais" />}
+        {!!error && <BodyText onPress={() => void refresh()}>{error} Toque para tentar novamente.</BodyText>}
 
         {filtered.map((hospital) => (
           <CardHospital

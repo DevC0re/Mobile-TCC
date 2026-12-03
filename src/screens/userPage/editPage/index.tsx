@@ -15,6 +15,7 @@ import { NavBar } from "../../../components/navBar";
 import { EditProfilePhoto } from "../../../components/EditProfilePhoto";
 import { FormEdit } from "../../../components/formEditPage";
 import { Button } from "../../../components/button";
+import { LoadingIndicator } from "../../../components/loadingIndicator";
 import { theme } from "../../../style/theme";
 import { useAuth } from "../../../features/auth/AuthContext";
 import { getApiErrorMessage } from "../../../services/apiError";
@@ -24,10 +25,12 @@ export const EditPage = () => {
   const [name, setName] = useState(user?.name ?? "");
   const [saving, setSaving] = useState(false);
   const [changingPhoto, setChangingPhoto] = useState(false);
+  const [removingPhoto, setRemovingPhoto] = useState(false);
   const [password, setPassword] = useState("");
   const [keyboardVisible, setKeyboardVisible] = useState(false);
 
   const save = async () => {
+    if (saving) return;
     if (!name.trim()) return Alert.alert("Dados incompletos", "Digite seu nome.");
     setSaving(true);
     try {
@@ -40,7 +43,7 @@ export const EditPage = () => {
   };
 
   const pickPhoto = async (source: "gallery" | "camera") => {
-    if (changingPhoto) return;
+    if (changingPhoto || removingPhoto) return;
     setChangingPhoto(true);
     try {
       if (source === "camera") {
@@ -71,7 +74,7 @@ export const EditPage = () => {
   };
 
   const openPhotoOptions = () => {
-    if (changingPhoto) return;
+    if (changingPhoto || removingPhoto) return;
     if (Platform.OS === "web") {
       void pickPhoto("gallery");
       return;
@@ -83,18 +86,27 @@ export const EditPage = () => {
     ]);
   };
 
+  const removePhoto = async () => {
+    if (changingPhoto || removingPhoto) return;
+    setRemovingPhoto(true);
+    try {
+      await removeProfilePhoto();
+    } catch {
+      Alert.alert("Erro", "Não foi possível remover sua foto.");
+    } finally {
+      setRemovingPhoto(false);
+    }
+  };
+
   const confirmRemovePhoto = () => {
     if (Platform.OS === "web") {
-      void removeProfilePhoto();
+      void removePhoto();
       return;
     }
     Alert.alert(
     "Remover foto?", "A foto será removida do seu perfil neste dispositivo.", [
       { text: "Cancelar", style: "cancel" },
-      { text: "Remover", style: "destructive", onPress: async () => {
-        try { await removeProfilePhoto(); }
-        catch { Alert.alert("Erro", "Não foi possível remover sua foto."); }
-      } },
+      { text: "Remover", style: "destructive", onPress: removePhoto },
     ],
     );
   };
@@ -122,23 +134,28 @@ export const EditPage = () => {
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
-          <EditProfilePhoto image={photoUri} onPress={openPhotoOptions} disabled={changingPhoto} />
+          <EditProfilePhoto image={photoUri} onPress={openPhotoOptions} disabled={removingPhoto} loading={changingPhoto} />
           {photoUri && (
             <Pressable
               onPress={confirmRemovePhoto}
-              disabled={changingPhoto}
+              disabled={changingPhoto || removingPhoto}
               accessibilityRole="button"
               accessibilityLabel="Remover foto do perfil"
+              accessibilityState={{ busy: removingPhoto, disabled: changingPhoto || removingPhoto }}
               style={{ alignSelf: "center", padding: 8 }}
             >
-              <Text style={{ color: theme.colors.redSurface, textDecorationLine: "underline" }}>
-                Remover foto
-              </Text>
+              {removingPhoto ? (
+                <LoadingIndicator label="Removendo foto do perfil" placement="inline" color={theme.colors.redSurface} />
+              ) : (
+                <Text style={{ color: theme.colors.redSurface, textDecorationLine: "underline" }}>
+                  Remover foto
+                </Text>
+              )}
             </Pressable>
           )}
 
           <FormEdit name={name} email={user?.email ?? ""} onChangeName={setName} password={password} onChangePassword={setPassword} />
-          <Button title={saving ? "Salvando..." : "Salvar alterações"} disabled={saving} onPress={save} />
+          <Button title="Salvar alterações" loading={saving} onPress={save} />
         </ScrollView>
         {!keyboardVisible && <NavBar activeUserPage={true} />}
       </KeyboardAvoidingView>

@@ -6,10 +6,12 @@ import {
 } from "@maplibre/maplibre-react-native";
 
 import { Crosshair, MapPin } from "lucide-react-native";
-import { ActivityIndicator, View } from "react-native";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { theme } from "../../style/theme";
 import type { Coordinates } from "../../types/addressType";
+import { LoadingIndicator } from "../loadingIndicator";
 
 import {
     Attribution,
@@ -38,6 +40,8 @@ export const AddressMapPreview = ({
                                       loading = false,
                                   }: AddressMapPreviewProps) => {
     const center = coordinates ?? DEFAULT_LOCATION;
+    const [mapLoading, setMapLoading] = useState(true);
+    const finishMapLoading = () => setMapLoading(false);
 
     return (
         <View>
@@ -51,6 +55,8 @@ export const AddressMapPreview = ({
                         touchRotate={false}
                         touchPitch={false}
                         doubleTapZoom={false}
+                        onDidFinishLoadingMap={finishMapLoading}
+                        onDidFailLoadingMap={finishMapLoading}
                         attribution
                     >
                         <Camera
@@ -83,16 +89,24 @@ export const AddressMapPreview = ({
                     </Map>
                 </MapLayer>
 
+                {mapLoading && (
+                    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                        <LoadingIndicator label="Carregando mapa" placement="screen" />
+                    </View>
+                )}
+
                 <LocationButtonWrapper>
                     <LocationButton
                         onPress={onUseLocation}
                         disabled={loading}
                         accessibilityRole="button"
                         accessibilityLabel="Usar minha localização"
+                        accessibilityState={{ busy: loading, disabled: loading }}
                     >
                         {loading ? (
-                            <ActivityIndicator
-                                size="small"
+                            <LoadingIndicator
+                                label="Buscando sua localização"
+                                placement="inline"
                                 color={theme.colors.navy}
                             />
                         ) : (

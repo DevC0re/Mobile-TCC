@@ -9,6 +9,7 @@ import { Camera, ImagePlus, X } from "lucide-react-native";
 import { Alert, Keyboard, ScrollView } from "react-native";
 import { Button } from "../../components/button";
 import { CardHospital } from "../../components/cardHospital";
+import { LoadingIndicator } from "../../components/loadingIndicator";
 import { ScreenLayout } from "../../components/medupFlow/ScreenLayout";
 import { BodyText, CaptionText, CardRow, FlexContent, Heading, Subheading, WhiteCard } from "../../components/medupFlow/style";
 import { useHospitals } from "../../features/hospitals/HospitalsContext";
@@ -21,7 +22,7 @@ type Nav = NativeStackNavigationProp<NavigationType>;
 export const ReviewReportPage = () => {
   const { params } = useRoute<RouteProp<NavigationType, "ReviewReport">>();
   const navigation = useNavigation<Nav>();
-  const { findHospital } = useHospitals();
+  const { findHospital, loading: loadingHospital } = useHospitals();
   const hospital = findHospital(params.hospitalId);
   const [comment, setComment] = useState("");
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -47,7 +48,11 @@ export const ReviewReportPage = () => {
     finally { setBusy(false); }
   };
 
-  if (!hospital) return <ScreenLayout title="Seu relato"><BodyText>Hospital não encontrado.</BodyText></ScreenLayout>;
+  if (!hospital) return (
+    <ScreenLayout title="Seu relato">
+      {loadingHospital ? <LoadingIndicator label="Carregando hospital" placement="screen" /> : <BodyText>Hospital não encontrado.</BodyText>}
+    </ScreenLayout>
+  );
   return (
     <ScreenLayout title="Seu relato" scrollRef={scrollRef}>
       <CardHospital hospital={hospital} showFavorite={false} />
@@ -88,7 +93,7 @@ export const ReviewReportPage = () => {
         )}
         <CaptionText>Anexe uma imagem opcional de até 5 MB.</CaptionText>
       </WhiteCard>
-      <Button title={busy ? "Publicando..." : "Publicar avaliação"} disabled={busy || !comment.trim()} onPress={submit} />
+      <Button title="Publicar avaliação" loading={busy} disabled={!comment.trim()} onPress={submit} />
       <Button title="Voltar" outlined onPress={() => navigation.goBack()} />
     </ScreenLayout>
   );

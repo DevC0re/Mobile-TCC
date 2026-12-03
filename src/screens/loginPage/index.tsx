@@ -131,7 +131,7 @@ export const LoginPage = () => {
 						<ButtonAuth
 							onPress={handleLogin}
 							text={"Conecte-se"}
-							disabled={loading}
+							loading={loading}
 						/>
 
 						<View>

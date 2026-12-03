@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Alert, ActivityIndicator, ScrollView, Text } from "react-native";
+import { Alert, ScrollView, Text } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Plus } from "lucide-react-native";
@@ -7,6 +7,7 @@ import { Conteiner, Description, Main, SetionCard, TextHelper } from "./style";
 import { Header } from "../../../components/header";
 import { CardAddress } from "../../../components/cardAddress";
 import { Button } from "../../../components/button";
+import { LoadingIndicator } from "../../../components/loadingIndicator";
 import { NavBar } from "../../../components/navBar";
 import type { NavigationType } from "../../../types/navigationType";
 import { listarEnderecos, excluirEndereco, definirEnderecoPrincipal, type EnderecoDTO } from "../../../services/addressService";
@@ -45,7 +46,12 @@ export const AddressPage = () => {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
         <Conteiner>
           <Description>Gerencie seus locais salvos.</Description>
-          {loading && <ActivityIndicator accessibilityLabel="Carregando endereços" />}
+          {loading && (
+            <LoadingIndicator
+              label="Carregando endereços"
+              placement={addresses.length === 0 ? "screen" : "section"}
+            />
+          )}
           {!!error && <Text>{error}</Text>}
           {!loading && !error && addresses.length === 0 && <Text>Você ainda não possui endereços cadastrados.</Text>}
           <SetionCard>

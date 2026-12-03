@@ -1,8 +1,7 @@
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useNavigationState } from "@react-navigation/native";
 import { ArrowLeft } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
-import LogoMedup from "../logo";
 import LogoHeader from "./logoHeader";
 import { Headerconteiner, Title } from "./style";
 
@@ -11,17 +10,23 @@ interface PropsHeader {
 }
 
 export const Header = ({ title }: PropsHeader) => {
-	const { isSmall, isTablet } = useBreakpoint();
-
+	const { isSmall } = useBreakpoint();
 	const navigation = useNavigation();
-	const handleBack = () => {
-		navigation.goBack();
-	};
+	const canGoBack = useNavigationState((state) => state.index > 0);
+
 	return (
 		<Headerconteiner>
-			<Pressable onPress={handleBack}>
-				<ArrowLeft />
-			</Pressable>
+			{canGoBack ? (
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel="Voltar"
+					onPress={navigation.goBack}
+				>
+					<ArrowLeft />
+				</Pressable>
+			) : (
+				<View style={{ width: 24 }} />
+			)}
 			<Title isSmall={isSmall}>{title}</Title>
 			<LogoHeader />
 		</Headerconteiner>
