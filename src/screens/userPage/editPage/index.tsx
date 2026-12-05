@@ -6,9 +6,7 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
-  Text,
   View,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -18,7 +16,6 @@ import { NavBar } from "../../../components/navBar";
 import { EditProfilePhoto } from "../../../components/EditProfilePhoto";
 import { FormEdit } from "../../../components/formEditPage";
 import { Button } from "../../../components/button";
-import { LoadingIndicator } from "../../../components/loadingIndicator";
 import { theme } from "../../../style/theme";
 import { useAuth } from "../../../features/auth/AuthContext";
 import type { NavigationType } from "../../../types/navigationType";
@@ -110,10 +107,12 @@ export const EditPage = () => {
       return;
     }
     Alert.alert(
-    "Remover foto?", "A foto será removida do seu perfil neste dispositivo.", [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Remover", style: "destructive", onPress: removePhoto },
-    ],
+      "Excluir foto?",
+      "Sua foto atual será excluída do perfil.",
+      [
+        { text: "Cancelar", style: "cancel" },
+        { text: "Excluir", style: "destructive", onPress: removePhoto },
+      ],
     );
   };
 
@@ -134,34 +133,21 @@ export const EditPage = () => {
           style={{ flex: 1 }}
           contentContainerStyle={{
             flexGrow: 1, padding: 20, paddingBottom: 30, gap: 20,
-            justifyContent: keyboardVisible ? "flex-start" : "space-between",
           }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
-          <EditProfilePhoto image={photoUri} onPress={openPhotoOptions} disabled={removingPhoto} loading={changingPhoto} />
-          {photoUri && (
-            <Pressable
-              onPress={confirmRemovePhoto}
-              disabled={changingPhoto || removingPhoto}
-              accessibilityRole="button"
-              accessibilityLabel="Remover foto do perfil"
-              accessibilityState={{ busy: removingPhoto, disabled: changingPhoto || removingPhoto }}
-              style={{ alignSelf: "center", padding: 8 }}
-            >
-              {removingPhoto ? (
-                <LoadingIndicator label="Removendo foto do perfil" placement="inline" color={theme.colors.redSurface} />
-              ) : (
-                <Text style={{ color: theme.colors.redSurface, textDecorationLine: "underline" }}>
-                  Remover foto
-                </Text>
-              )}
-            </Pressable>
-          )}
+          <EditProfilePhoto
+            image={photoUri}
+            onPress={openPhotoOptions}
+            onRemove={confirmRemovePhoto}
+            loading={changingPhoto}
+            removing={removingPhoto}
+          />
 
           <FormEdit name={name} email={user?.email ?? ""} onChangeName={setName} password={password} onChangePassword={setPassword} />
-          <View style={{ gap: 12 }}>
+          <View style={{ width: "100%", maxWidth: 440, alignSelf: "center", gap: 12 }}>
             {accountEmail && (
               <Button
                 title="Alterar senha"

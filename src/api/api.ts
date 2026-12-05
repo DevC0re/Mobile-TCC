@@ -2,7 +2,9 @@
 import axios from "axios";
 import { getAuthToken } from "../services/tokenStorage";
 
-const API_URL = (process.env.EXPO_PUBLIC_API_URL ).replace(/\/$/, "");
+const API_URL =
+  process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "") ||
+  "https://medupp-dbbwg6bqcqbya7db.southafricanorth-01.azurewebsites.net";
 
 export const api = axios.create({
   baseURL: API_URL,
